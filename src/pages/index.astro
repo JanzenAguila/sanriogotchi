@@ -1,0 +1,736 @@
+---
+/**
+ * Sanriogotchi — a tiny Pochacco companion.
+ */
+import { greetings } from "../data/greetings";
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <meta
+      name="description"
+      content="Sanriogotchi — tap Pochacco for a friendly hello."
+    />
+    <title>Sanriogotchi</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@450;600;700&family=Nunito:wght@500;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="sky" aria-hidden="true">
+      <div class="sky__glow sky__glow--a"></div>
+      <div class="sky__glow sky__glow--b"></div>
+      <div class="sky__dots"></div>
+      <div class="cloud cloud--1"></div>
+      <div class="cloud cloud--2"></div>
+      <div class="cloud cloud--3"></div>
+      <div class="cloud cloud--4"></div>
+      <div class="hill hill--back"></div>
+      <div class="hill hill--front"></div>
+    </div>
+
+    <main class="app">
+      <section
+        id="name-screen"
+        class="screen screen--name"
+        aria-labelledby="name-heading"
+      >
+        <p class="brand">Sanriogotchi</p>
+        <h1 id="name-heading" class="headline">What's your name?</h1>
+        <p class="lede">Pochacco is waiting to say hello.</p>
+        <form id="name-form" class="name-form" autocomplete="off">
+          <label class="sr-only" for="player-name">Your name</label>
+          <input
+            id="player-name"
+            name="name"
+            type="text"
+            maxlength="24"
+            required
+            placeholder="Type your name"
+            class="name-input"
+          />
+          <button type="submit" class="name-submit">Meet Pochacco</button>
+        </form>
+      </section>
+
+      <section
+        id="play-screen"
+        class="screen screen--play"
+        hidden
+        aria-label="Pochacco scene"
+      >
+        <p class="brand brand--play">Sanriogotchi</p>
+        <p class="hint">Tap Pochacco</p>
+
+        <div class="stage">
+          <div id="speech" class="speech" hidden role="status" aria-live="polite">
+            <p id="speech-text" class="speech__text"></p>
+          </div>
+
+          <button
+            type="button"
+            id="pochacco"
+            class="pochacco"
+            aria-label="Tap Pochacco for a greeting"
+          >
+            <img
+              src="/pochacco.png"
+              alt="Pochacco"
+              class="pochacco__img"
+              draggable="false"
+            />
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <script
+      is:inline
+      define:vars={{ greetings }}
+    >
+      const nameScreen = document.getElementById("name-screen");
+      const playScreen = document.getElementById("play-screen");
+      const nameForm = document.getElementById("name-form");
+      const nameInput = document.getElementById("player-name");
+      const pochacco = document.getElementById("pochacco");
+      const speech = document.getElementById("speech");
+      const speechText = document.getElementById("speech-text");
+
+      let playerName = "";
+      let lastIndex = -1;
+      let hideTimer = 0;
+
+      function pickGreeting() {
+        if (!greetings.length) return `Hi ${playerName}!`;
+        let index = Math.floor(Math.random() * greetings.length);
+        if (greetings.length > 1) {
+          while (index === lastIndex) {
+            index = Math.floor(Math.random() * greetings.length);
+          }
+        }
+        lastIndex = index;
+        return greetings[index].replaceAll("{name}", playerName);
+      }
+
+      function showGreeting() {
+        const line = pickGreeting();
+        speechText.textContent = line;
+        speech.hidden = false;
+        speech.classList.remove("speech--pop");
+        void speech.offsetWidth;
+        speech.classList.add("speech--pop");
+        pochacco.classList.remove("pochacco--bounce");
+        void pochacco.offsetWidth;
+        pochacco.classList.add("pochacco--bounce");
+        window.clearTimeout(hideTimer);
+        hideTimer = window.setTimeout(() => {
+          speech.hidden = true;
+        }, 4200);
+      }
+
+      nameForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const value = nameInput.value.trim();
+        if (!value) {
+          nameInput.focus();
+          return;
+        }
+        playerName = value;
+        nameScreen.hidden = true;
+        playScreen.hidden = false;
+        document.body.classList.add("is-playing");
+      });
+
+      pochacco.addEventListener("click", showGreeting);
+      pochacco.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          showGreeting();
+        }
+      });
+    </script>
+
+    <style is:global>
+      :root {
+        --sky-top: #7ec8f8;
+        --sky-mid: #b8e4ff;
+        --sky-bottom: #ffe8f0;
+        --hill-back: #8fd4a8;
+        --hill-front: #6fbf8a;
+        --cloud: rgba(255, 255, 255, 0.92);
+        --ink: #2a2430;
+        --ink-soft: #5a4f63;
+        --accent: #e8455a;
+        --accent-deep: #c73348;
+        --bubble: #fffafc;
+        --shadow: rgba(42, 36, 48, 0.18);
+        --font-display: "Fredoka", system-ui, sans-serif;
+        --font-body: "Nunito", system-ui, sans-serif;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+
+      body {
+        min-height: 100dvh;
+        overflow: hidden;
+        color: var(--ink);
+        font-family: var(--font-body);
+        background: var(--sky-mid);
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      .sky {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        background:
+          radial-gradient(ellipse 80% 50% at 70% 15%, #fff6c8 0%, transparent 55%),
+          linear-gradient(
+            180deg,
+            var(--sky-top) 0%,
+            var(--sky-mid) 42%,
+            var(--sky-bottom) 78%,
+            #ffd6e4 100%
+          );
+      }
+
+      .sky__glow {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(40px);
+        opacity: 0.55;
+        animation: drift 14s ease-in-out infinite alternate;
+      }
+
+      .sky__glow--a {
+        width: min(48vw, 380px);
+        height: min(48vw, 380px);
+        top: 8%;
+        left: 8%;
+        background: #fff1a8;
+      }
+
+      .sky__glow--b {
+        width: min(42vw, 320px);
+        height: min(42vw, 320px);
+        top: 28%;
+        right: 6%;
+        background: #ffb7d5;
+        animation-delay: -4s;
+      }
+
+      .sky__dots {
+        position: absolute;
+        inset: 0;
+        opacity: 0.35;
+        background-image: radial-gradient(
+          circle at 1px 1px,
+          rgba(255, 255, 255, 0.9) 1px,
+          transparent 0
+        );
+        background-size: 28px 28px;
+        mask-image: linear-gradient(180deg, black 0%, transparent 70%);
+      }
+
+      .cloud {
+        position: absolute;
+        background: var(--cloud);
+        border-radius: 999px;
+        filter: drop-shadow(0 8px 16px rgba(80, 140, 200, 0.18));
+        animation: float-cloud 22s linear infinite;
+      }
+
+      .cloud::before,
+      .cloud::after {
+        content: "";
+        position: absolute;
+        background: inherit;
+        border-radius: 50%;
+      }
+
+      .cloud--1 {
+        width: 140px;
+        height: 44px;
+        top: 14%;
+        left: -10%;
+        animation-duration: 38s;
+      }
+
+      .cloud--1::before {
+        width: 56px;
+        height: 56px;
+        top: -28px;
+        left: 24px;
+      }
+
+      .cloud--1::after {
+        width: 72px;
+        height: 72px;
+        top: -36px;
+        left: 58px;
+      }
+
+      .cloud--2 {
+        width: 180px;
+        height: 50px;
+        top: 24%;
+        left: -20%;
+        animation-duration: 48s;
+        animation-delay: -12s;
+        opacity: 0.85;
+      }
+
+      .cloud--2::before {
+        width: 70px;
+        height: 70px;
+        top: -34px;
+        left: 30px;
+      }
+
+      .cloud--2::after {
+        width: 90px;
+        height: 90px;
+        top: -44px;
+        left: 78px;
+      }
+
+      .cloud--3 {
+        width: 110px;
+        height: 36px;
+        top: 10%;
+        left: -15%;
+        animation-duration: 32s;
+        animation-delay: -20s;
+        opacity: 0.75;
+      }
+
+      .cloud--3::before {
+        width: 44px;
+        height: 44px;
+        top: -22px;
+        left: 18px;
+      }
+
+      .cloud--3::after {
+        width: 58px;
+        height: 58px;
+        top: -28px;
+        left: 46px;
+      }
+
+      .cloud--4 {
+        width: 160px;
+        height: 46px;
+        top: 36%;
+        left: -18%;
+        animation-duration: 54s;
+        animation-delay: -8s;
+        opacity: 0.7;
+      }
+
+      .cloud--4::before {
+        width: 62px;
+        height: 62px;
+        top: -30px;
+        left: 28px;
+      }
+
+      .cloud--4::after {
+        width: 78px;
+        height: 78px;
+        top: -38px;
+        left: 70px;
+      }
+
+      .hill {
+        position: absolute;
+        left: -10%;
+        right: -10%;
+        border-radius: 50% 50% 0 0;
+      }
+
+      .hill--back {
+        bottom: -8%;
+        height: 28%;
+        background: var(--hill-back);
+        opacity: 0.85;
+      }
+
+      .hill--front {
+        bottom: -14%;
+        height: 26%;
+        background: var(--hill-front);
+      }
+
+      .app {
+        position: relative;
+        z-index: 1;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 1.5rem;
+      }
+
+      .screen {
+        width: min(100%, 28rem);
+        text-align: center;
+      }
+
+      .screen[hidden] {
+        display: none;
+      }
+
+      .brand {
+        margin: 0 0 0.75rem;
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: clamp(2.4rem, 9vw, 3.6rem);
+        letter-spacing: -0.03em;
+        line-height: 1;
+        color: var(--accent);
+        text-shadow: 0 3px 0 rgba(255, 255, 255, 0.55);
+        animation: brand-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+
+      .brand--play {
+        position: absolute;
+        top: max(1rem, env(safe-area-inset-top));
+        left: 0;
+        right: 0;
+        font-size: clamp(1.6rem, 5vw, 2.2rem);
+        pointer-events: none;
+      }
+
+      .headline {
+        margin: 0 0 0.5rem;
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: clamp(1.45rem, 4.5vw, 1.85rem);
+        letter-spacing: -0.02em;
+        animation: rise 700ms 80ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+
+      .lede {
+        margin: 0 0 1.75rem;
+        color: var(--ink-soft);
+        font-size: 1.05rem;
+        animation: rise 700ms 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+
+      .name-form {
+        display: grid;
+        gap: 0.85rem;
+        animation: rise 700ms 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+
+      .name-input {
+        width: 100%;
+        padding: 0.95rem 1.1rem;
+        border: 3px solid rgba(42, 36, 48, 0.12);
+        border-radius: 1rem;
+        background: rgba(255, 255, 255, 0.78);
+        backdrop-filter: blur(8px);
+        color: var(--ink);
+        font: inherit;
+        font-size: 1.1rem;
+        font-weight: 700;
+        text-align: center;
+        outline: none;
+        transition:
+          border-color 180ms ease,
+          box-shadow 180ms ease,
+          transform 180ms ease;
+      }
+
+      .name-input::placeholder {
+        color: rgba(90, 79, 99, 0.55);
+        font-weight: 500;
+      }
+
+      .name-input:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 4px rgba(232, 69, 90, 0.18);
+      }
+
+      .name-submit {
+        appearance: none;
+        border: 0;
+        border-radius: 999px;
+        padding: 0.95rem 1.4rem;
+        background: var(--accent);
+        color: white;
+        font-family: var(--font-display);
+        font-size: 1.15rem;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 8px 0 var(--accent-deep);
+        transition:
+          transform 120ms ease,
+          box-shadow 120ms ease,
+          background 120ms ease;
+      }
+
+      .name-submit:hover {
+        background: #f05568;
+      }
+
+      .name-submit:active {
+        transform: translateY(4px);
+        box-shadow: 0 4px 0 var(--accent-deep);
+      }
+
+      .screen--play {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        display: grid;
+        place-items: center;
+        padding: 1rem;
+      }
+
+      .screen--play[hidden] {
+        display: none;
+      }
+
+      .hint {
+        position: absolute;
+        bottom: max(1.4rem, env(safe-area-inset-bottom));
+        left: 0;
+        right: 0;
+        margin: 0;
+        color: rgba(42, 36, 48, 0.55);
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        font-size: 0.78rem;
+        animation: pulse-hint 2.4s ease-in-out infinite;
+      }
+
+      .stage {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: min(78vw, 320px);
+      }
+
+      .speech {
+        position: absolute;
+        bottom: calc(100% - 0.4rem);
+        left: 50%;
+        transform: translateX(-50%) translateY(8px) scale(0.92);
+        width: max-content;
+        max-width: min(82vw, 280px);
+        padding: 0.85rem 1rem;
+        border-radius: 1.15rem;
+        background: var(--bubble);
+        color: var(--ink);
+        box-shadow:
+          0 10px 28px var(--shadow),
+          0 0 0 3px rgba(42, 36, 48, 0.06);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .speech::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        bottom: -10px;
+        width: 18px;
+        height: 18px;
+        background: var(--bubble);
+        transform: translateX(-50%) rotate(45deg);
+        border-radius: 3px;
+        box-shadow: 4px 4px 10px rgba(42, 36, 48, 0.08);
+      }
+
+      .speech--pop {
+        animation: bubble-pop 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+
+      .speech__text {
+        position: relative;
+        z-index: 1;
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: clamp(0.95rem, 3.4vw, 1.05rem);
+        font-weight: 700;
+        line-height: 1.35;
+      }
+
+      .pochacco {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        padding: 0;
+        cursor: pointer;
+        width: min(70vw, 260px);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        animation: hover-bob 3.2s ease-in-out infinite;
+        filter: drop-shadow(0 18px 22px rgba(42, 36, 48, 0.22));
+        transition: filter 160ms ease;
+      }
+
+      .pochacco:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 8px;
+      }
+
+      .pochacco:active {
+        filter: drop-shadow(0 10px 14px rgba(42, 36, 48, 0.2));
+      }
+
+      .pochacco--bounce {
+        animation:
+          hover-bob 3.2s ease-in-out infinite,
+          tap-bounce 420ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .pochacco__img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        /* Knock out the asset's solid black backdrop over the pastel sky */
+        mix-blend-mode: screen;
+        user-select: none;
+        -webkit-user-drag: none;
+        pointer-events: none;
+      }
+
+      @keyframes hover-bob {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-18px);
+        }
+      }
+
+      @keyframes tap-bounce {
+        0% {
+          transform: translateY(0) scale(1);
+        }
+        35% {
+          transform: translateY(10px) scale(0.94);
+        }
+        100% {
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      @keyframes bubble-pop {
+        from {
+          opacity: 0;
+          transform: translateX(-50%) translateY(14px) scale(0.88);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(-50%) translateY(0) scale(1);
+        }
+      }
+
+      @keyframes float-cloud {
+        from {
+          transform: translateX(0);
+        }
+        to {
+          transform: translateX(130vw);
+        }
+      }
+
+      @keyframes drift {
+        from {
+          transform: translate3d(0, 0, 0) scale(1);
+        }
+        to {
+          transform: translate3d(24px, 18px, 0) scale(1.08);
+        }
+      }
+
+      @keyframes brand-in {
+        from {
+          opacity: 0;
+          transform: translateY(16px) scale(0.96);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(14px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes pulse-hint {
+        0%,
+        100% {
+          opacity: 0.45;
+        }
+        50% {
+          opacity: 0.85;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .sky__glow,
+        .cloud,
+        .pochacco,
+        .brand,
+        .headline,
+        .lede,
+        .name-form,
+        .hint,
+        .speech--pop,
+        .pochacco--bounce {
+          animation: none !important;
+        }
+
+        .speech--pop {
+          opacity: 1;
+          transform: translateX(-50%) translateY(0) scale(1);
+        }
+      }
+    </style>
+  </body>
+</html>
