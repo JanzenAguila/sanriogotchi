@@ -116,3 +116,14 @@ export const greetings: string[] = [
   "You're top of my good-human list, {name}!",
   "{name}, tap me again anytime — I've got more to say!",
 ];
+
+export const foodGreetings: string[] = [
+  "Yum! Thanks for the snack, {name}!",
+  "Wow, {name}, that tasted like sweet starlight! ❤",
+  "My tummy is so happy now, thank you, {name}!",
+  "That was delicious, {name}! You're the best snack buddy!",
+  "Mmm! I feel all warm and sparkly now, {name}!",
+  "Thank you, {name}! My little heart and tummy are both dancing!",
+  "Snack accepted with maximum tail wags, {name}!",
+  "You fed me something magical, {name}! I can feel the zoomies coming!",
+];

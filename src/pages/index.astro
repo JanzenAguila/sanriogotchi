@@ -2,7 +2,7 @@
 /**
  * Sanriogotchi — a tiny Pochacco companion.
  */
-import { greetings } from "../data/greetings";
+import { foodGreetings, greetings } from "../data/greetings";
 ---
 
 <html lang="en">
@@ -69,6 +69,7 @@ import { greetings } from "../data/greetings";
       >
         <p class="brand brand--play">Sanriogotchi</p>
         <p class="hint">Tap Pochacco</p>
+        <div id="food-layer" class="food-layer" aria-label="Falling food"></div>
 
         <div class="stage">
           <div id="speech" class="speech" hidden role="status" aria-live="polite">
@@ -94,7 +95,7 @@ import { greetings } from "../data/greetings";
 
     <script
       is:inline
-      define:vars={{ greetings }}
+      define:vars={{ foodGreetings, greetings }}
     >
       const nameScreen = document.getElementById("name-screen");
       const playScreen = document.getElementById("play-screen");
@@ -103,10 +104,20 @@ import { greetings } from "../data/greetings";
       const pochacco = document.getElementById("pochacco");
       const speech = document.getElementById("speech");
       const speechText = document.getElementById("speech-text");
+      const foodLayer = document.getElementById("food-layer");
 
       let playerName = "";
       let lastIndex = -1;
+      let lastFoodGreetingIndex = -1;
       let hideTimer = 0;
+      let foodSpawnTimer = 0;
+      let foodId = 0;
+      const foodItems = new Set();
+      const foodChoices = ["🍓", "🍪", "🍙", "🥞", "🍩", "🍎"];
+      const foodSize = 48;
+      const floorRatio = 0.75;
+      const foodFallSpeed = 42;
+      const foodLifetimeAfterLanding = 10000;
 
       function pickGreeting() {
         if (!greetings.length) return `Hi ${playerName}!`;
@@ -120,8 +131,19 @@ import { greetings } from "../data/greetings";
         return greetings[index].replaceAll("{name}", playerName);
       }
 
-      function showGreeting() {
-        const line = pickGreeting();
+      function pickFoodGreeting() {
+        if (!foodGreetings.length) return `Yum! Thanks, ${playerName}!`;
+        let index = Math.floor(Math.random() * foodGreetings.length);
+        if (foodGreetings.length > 1) {
+          while (index === lastFoodGreetingIndex) {
+            index = Math.floor(Math.random() * foodGreetings.length);
+          }
+        }
+        lastFoodGreetingIndex = index;
+        return foodGreetings[index].replaceAll("{name}", playerName);
+      }
+
+      function say(line) {
         speechText.textContent = line;
         speech.hidden = false;
         speech.classList.remove("speech--pop");
@@ -136,6 +158,166 @@ import { greetings } from "../data/greetings";
         }, 4200);
       }
 
+      function showGreeting() {
+        say(pickGreeting());
+      }
+
+      function showFoodGreeting() {
+        say(pickFoodGreeting());
+      }
+
+      function randomBetween(min, max) {
+        return min + Math.random() * (max - min);
+      }
+
+      function getFloorY() {
+        return window.innerHeight * floorRatio;
+      }
+
+      function renderFood(food) {
+        food.element.style.transform = `translate(${food.x - foodSize / 2}px, ${food.y - foodSize / 2}px)`;
+      }
+
+      function removeFood(food) {
+        window.cancelAnimationFrame(food.animationFrame);
+        window.clearTimeout(food.removeTimer);
+        foodItems.delete(food);
+        food.element.remove();
+      }
+
+      function landFood(food) {
+        food.y = getFloorY();
+        food.landed = true;
+        food.dragging = false;
+        renderFood(food);
+        food.element.classList.remove("food--landing");
+        void food.element.offsetWidth;
+        food.element.classList.add("food--landing");
+        window.clearTimeout(food.removeTimer);
+        food.removeTimer = window.setTimeout(() => removeFood(food), foodLifetimeAfterLanding);
+      }
+
+      function fallFood(food) {
+        food.landed = false;
+        food.lastFrameTime = performance.now();
+
+        function tick(now) {
+          if (food.dragging || food.landed) return;
+          const deltaSeconds = Math.min((now - food.lastFrameTime) / 1000, 0.05);
+          food.lastFrameTime = now;
+          food.y += foodFallSpeed * deltaSeconds;
+
+          if (food.y >= getFloorY()) {
+            landFood(food);
+            return;
+          }
+
+          renderFood(food);
+          food.animationFrame = window.requestAnimationFrame(tick);
+        }
+
+        food.animationFrame = window.requestAnimationFrame(tick);
+      }
+
+      function wasFedToPochacco(food) {
+        const pochaccoBounds = pochacco.getBoundingClientRect();
+        return (
+          food.x >= pochaccoBounds.left &&
+          food.x <= pochaccoBounds.right &&
+          food.y >= pochaccoBounds.top &&
+          food.y <= pochaccoBounds.bottom
+        );
+      }
+
+      function releaseFood(food) {
+        if (wasFedToPochacco(food)) {
+          removeFood(food);
+          showFoodGreeting();
+          return;
+        }
+
+        if (food.y >= getFloorY()) {
+          landFood(food);
+          return;
+        }
+
+        fallFood(food);
+      }
+
+      function makeFoodDraggable(food) {
+        food.element.addEventListener("pointerdown", (event) => {
+          event.preventDefault();
+          food.dragging = true;
+          food.landed = false;
+          window.cancelAnimationFrame(food.animationFrame);
+          window.clearTimeout(food.removeTimer);
+          food.element.classList.remove("food--landing");
+          food.element.setPointerCapture(event.pointerId);
+          food.x = event.clientX;
+          food.y = event.clientY;
+          renderFood(food);
+        });
+
+        food.element.addEventListener("pointermove", (event) => {
+          if (!food.dragging) return;
+          food.x = event.clientX;
+          food.y = event.clientY;
+          renderFood(food);
+        });
+
+        food.element.addEventListener("pointerup", (event) => {
+          if (!food.dragging) return;
+          food.dragging = false;
+          food.element.releasePointerCapture(event.pointerId);
+          releaseFood(food);
+        });
+
+        food.element.addEventListener("pointercancel", (event) => {
+          if (!food.dragging) return;
+          food.dragging = false;
+          food.element.releasePointerCapture(event.pointerId);
+          releaseFood(food);
+        });
+      }
+
+      function spawnFood() {
+        if (playScreen.hidden) return;
+
+        const element = document.createElement("button");
+        const label = foodChoices[Math.floor(Math.random() * foodChoices.length)];
+        element.type = "button";
+        element.className = "food";
+        element.setAttribute("aria-label", `Drag ${label} to feed Pochacco`);
+        element.innerHTML = `<span class="food__emoji" aria-hidden="true">${label}</span>`;
+        foodLayer.append(element);
+
+        const food = {
+          id: foodId,
+          element,
+          x: randomBetween(foodSize, window.innerWidth - foodSize),
+          y: -foodSize,
+          dragging: false,
+          landed: false,
+          animationFrame: 0,
+          lastFrameTime: performance.now(),
+          removeTimer: 0,
+        };
+
+        foodId += 1;
+        foodItems.add(food);
+        renderFood(food);
+        makeFoodDraggable(food);
+        fallFood(food);
+      }
+
+      function scheduleFoodDrop() {
+        window.clearTimeout(foodSpawnTimer);
+        foodSpawnTimer = window.setTimeout(() => {
+          spawnFood();
+          scheduleFoodDrop();
+        }, randomBetween(2600, 6200));
+      }
+
       nameForm.addEventListener("submit", (event) => {
         event.preventDefault();
         const value = nameInput.value.trim();
@@ -147,6 +329,7 @@ import { greetings } from "../data/greetings";
         nameScreen.hidden = true;
         playScreen.hidden = false;
         document.body.classList.add("is-playing");
+        scheduleFoodDrop();
       });
 
       pochacco.addEventListener("click", showGreeting);
@@ -155,6 +338,14 @@ import { greetings } from "../data/greetings";
           event.preventDefault();
           showGreeting();
         }
+      });
+
+      window.addEventListener("resize", () => {
+        foodItems.forEach((food) => {
+          food.x = Math.min(Math.max(food.x, foodSize / 2), window.innerWidth - foodSize / 2);
+          if (food.landed) food.y = getFloorY();
+          renderFood(food);
+        });
       });
     </script>
 
@@ -535,8 +726,60 @@ import { greetings } from "../data/greetings";
         animation: pulse-hint 2.4s ease-in-out infinite;
       }
 
+      .food-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      .food {
+        position: absolute;
+        top: 0;
+        left: 0;
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background:
+          radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.9), transparent 32%),
+          linear-gradient(145deg, #fff6ca, #ffc9de);
+        box-shadow:
+          0 10px 18px rgba(42, 36, 48, 0.18),
+          inset 0 -4px 0 rgba(232, 69, 90, 0.14);
+        cursor: grab;
+        font-size: 1.85rem;
+        touch-action: none;
+        user-select: none;
+        pointer-events: auto;
+        will-change: transform;
+      }
+
+      .food:active {
+        cursor: grabbing;
+      }
+
+      .food:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 4px;
+      }
+
+      .food__emoji {
+        display: block;
+        filter: drop-shadow(0 2px 0 rgba(255, 255, 255, 0.65));
+        pointer-events: none;
+      }
+
+      .food--landing .food__emoji {
+        animation: food-bounce 860ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+      }
+
       .stage {
         position: relative;
+        z-index: 2;
         display: grid;
         place-items: center;
         width: min(78vw, 320px);
@@ -712,6 +955,27 @@ import { greetings } from "../data/greetings";
         }
       }
 
+      @keyframes food-bounce {
+        0% {
+          transform: translateY(0) scaleX(1) scaleY(1);
+        }
+        16% {
+          transform: translateY(12px) scaleX(1.12) scaleY(0.82);
+        }
+        34% {
+          transform: translateY(-22px) scaleX(0.92) scaleY(1.08);
+        }
+        52% {
+          transform: translateY(7px) scaleX(1.08) scaleY(0.9);
+        }
+        70% {
+          transform: translateY(-10px) scaleX(0.96) scaleY(1.04);
+        }
+        100% {
+          transform: translateY(0) scaleX(1) scaleY(1);
+        }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .sky__glow,
         .cloud,
@@ -722,7 +986,8 @@ import { greetings } from "../data/greetings";
         .name-form,
         .hint,
         .speech--pop,
-        .pochacco--bounce {
+        .pochacco--bounce,
+        .food--landing .food__emoji {
           animation: none !important;
         }
 
