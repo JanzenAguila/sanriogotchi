@@ -3,6 +3,7 @@
  * Sanriogotchi — a tiny Pochacco companion.
  */
 import { foodGreetings, greetings } from "../data/greetings";
+import Analytics from "@vercel/analytics/astro";
 ---
 
 <html lang="en">
@@ -23,6 +24,7 @@ import { foodGreetings, greetings } from "../data/greetings";
       href="https://fonts.googleapis.com/css2?family=Fredoka:wght@450;600;700&family=Nunito:wght@500;700;800&display=swap"
       rel="stylesheet"
     />
+    <Analytics />
   </head>
   <body>
     <div class="sky" aria-hidden="true">
