@@ -2,8 +2,16 @@
 /**
  * Sanriogotchi — a tiny Pochacco companion.
  */
-import { foodGreetings, greetings } from "../data/greetings";
+import { changelog, LATEST_VERSION } from "../data/changelog";
 import { Analytics } from "@vercel/analytics/astro";
+import {
+  foodGreetings,
+  happyLines,
+  hungryLines,
+  lonelyLines,
+  neutralLines,
+  sleepyLines,
+} from "../data/greetings";
 ---
 
 <html lang="en">
@@ -11,11 +19,14 @@ import { Analytics } from "@vercel/analytics/astro";
     <meta charset="utf-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
     <meta name="generator" content={Astro.generator} />
     <meta
       name="description"
-      content="Sanriogotchi — tap Pochacco for a friendly hello."
+      content="Sanriogotchi — care for Pochacco in a tiny Tamagotchi-style adventure."
     />
     <title>Sanriogotchi</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -37,7 +48,19 @@ import { Analytics } from "@vercel/analytics/astro";
       <div class="cloud cloud--4"></div>
       <div class="hill hill--back"></div>
       <div class="hill hill--front"></div>
+      <div class="night-veil" id="night-veil"></div>
     </div>
+
+    <button
+      type="button"
+      id="changelog-btn"
+      class="changelog-btn"
+      aria-label="What's new"
+      title="What's new"
+    >
+      <span class="changelog-btn__icon" aria-hidden="true">✦</span>
+      <span id="changelog-badge" class="changelog-btn__badge" hidden>!</span>
+    </button>
 
     <main class="app">
       <section
@@ -70,255 +93,762 @@ import { Analytics } from "@vercel/analytics/astro";
         aria-label="Pochacco scene"
       >
         <p class="brand brand--play">Sanriogotchi</p>
-        <p class="hint">Tap Pochacco</p>
-        <div id="food-layer" class="food-layer" aria-label="Falling food"></div>
 
-        <div class="stage">
-          <div id="speech" class="speech" hidden role="status" aria-live="polite">
-            <p id="speech-text" class="speech__text"></p>
+        <div class="play-layout">
+          <div class="stage">
+            <div id="reactions" class="reactions" aria-hidden="true"></div>
+            <div
+              id="speech"
+              class="speech"
+              hidden
+              role="status"
+              aria-live="polite"
+            >
+              <p id="speech-text" class="speech__text"></p>
+            </div>
+
+            <button
+              type="button"
+              id="pochacco"
+              class="pochacco"
+              aria-label="Tap Pochacco for a greeting"
+            >
+              <img
+                id="pochacco-img"
+                src="/pochacco.png"
+                alt="Pochacco"
+                class="pochacco__img"
+                draggable="false"
+              />
+            </button>
           </div>
 
-          <button
-            type="button"
-            id="pochacco"
-            class="pochacco"
-            aria-label="Tap Pochacco for a greeting"
+          <div
+            id="bedtime-toast"
+            class="bedtime-toast"
+            hidden
+            role="status"
+            aria-live="polite"
           >
-            <img
-              src="/pochacco.png"
-              alt="Pochacco"
-              class="pochacco__img"
-              draggable="false"
-            />
-          </button>
+            <p class="bedtime-toast__text">Getting late… Lights off?</p>
+            <div class="bedtime-toast__actions">
+              <button type="button" id="bedtime-yes" class="bedtime-toast__btn bedtime-toast__btn--yes">
+                Lights off
+              </button>
+              <button type="button" id="bedtime-snooze" class="bedtime-toast__btn">
+                Not yet
+              </button>
+            </div>
+          </div>
+
+          <div class="actions" role="toolbar" aria-label="Care actions">
+            <button type="button" id="btn-feed" class="action">
+              <span class="action__emoji" aria-hidden="true">🍎</span>
+              <span class="action__label">Feed</span>
+            </button>
+            <button type="button" id="btn-lights" class="action">
+              <span class="action__emoji" aria-hidden="true" id="lights-emoji"
+                >💡</span
+              >
+              <span class="action__label" id="lights-label">Lights off</span>
+            </button>
+            <button type="button" id="btn-game" class="action">
+              <span class="action__emoji" aria-hidden="true">🎲</span>
+              <span class="action__label">Game</span>
+            </button>
+            <button type="button" id="btn-stats" class="action">
+              <span class="action__emoji" aria-hidden="true">📊</span>
+              <span class="action__label">Stats</span>
+            </button>
+          </div>
         </div>
       </section>
     </main>
 
+    <dialog id="changelog-dialog" class="modal">
+      <form method="dialog" class="modal__card">
+        <header class="modal__header">
+          <h2 class="modal__title">What's new</h2>
+          <button type="submit" class="modal__close" aria-label="Close"
+            >✕</button
+          >
+        </header>
+        <div class="modal__body" id="changelog-list"></div>
+      </form>
+    </dialog>
+
+    <dialog id="stats-dialog" class="modal">
+      <div class="modal__card">
+        <header class="modal__header">
+          <h2 class="modal__title">Pochacco's vibes</h2>
+          <button
+            type="button"
+            class="modal__close"
+            id="stats-close"
+            aria-label="Close">✕</button
+          >
+        </header>
+        <div class="modal__body">
+          <p class="stat-meta">
+            Friend of <strong id="stat-name">—</strong> · Age
+            <strong id="stat-age">0</strong> days
+          </p>
+          <div class="meter">
+            <div class="meter__row">
+              <span>Hunger</span>
+              <span id="stat-hunger-val">80</span>
+            </div>
+            <div class="meter__track" aria-hidden="true">
+              <div id="stat-hunger-bar" class="meter__fill meter__fill--hunger"></div>
+            </div>
+          </div>
+          <div class="meter">
+            <div class="meter__row">
+              <span>Happiness</span>
+              <span id="stat-happiness-val">80</span>
+            </div>
+            <div class="meter__track" aria-hidden="true">
+              <div
+                id="stat-happiness-bar"
+                class="meter__fill meter__fill--happy"
+              ></div>
+            </div>
+          </div>
+          <p class="stat-lights">
+            Lights: <strong id="stat-lights">On</strong>
+          </p>
+          <button type="button" id="btn-sound" class="ghost-btn ghost-btn--toggle">
+            Sound: <strong id="stat-sound">On</strong>
+          </button>
+          <button type="button" id="btn-reset" class="ghost-btn">
+            New friend
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="game-dialog" class="modal">
+      <div class="modal__card">
+        <header class="modal__header">
+          <h2 class="modal__title">High or low?</h2>
+          <button
+            type="button"
+            class="modal__close"
+            id="game-close"
+            aria-label="Close">✕</button
+          >
+        </header>
+        <div class="modal__body game-body">
+          <p class="game-status" id="game-status">
+            Is the next number higher or lower?
+          </p>
+          <p class="game-round" id="game-round">Round 1 / 3</p>
+          <div class="game-card" id="game-card" aria-live="polite">?</div>
+          <div class="game-controls" id="game-controls">
+            <button type="button" id="guess-lower" class="game-btn">Lower</button>
+            <button type="button" id="guess-higher" class="game-btn game-btn--accent"
+              >Higher</button
+            >
+          </div>
+          <button type="button" id="game-again" class="name-submit" hidden>
+            Play again
+          </button>
+        </div>
+      </div>
+    </dialog>
+
     <script
       is:inline
-      define:vars={{ foodGreetings, greetings }}
+      define:vars={{
+        changelog,
+        foodGreetings,
+        happyLines,
+        hungryLines,
+        lonelyLines,
+        neutralLines,
+        sleepyLines,
+        LATEST_VERSION,
+      }}
     >
+      const SAVE_KEY = "sanriogotchi-save";
+      const SOUND_MUTE_KEY = "sanriogotchi-sound-muted";
+      const BEDTIME_SNOOZE_KEY = "sanriogotchi-bedtime-snooze";
+      const SPRITE_AWAKE = "/pochacco.png";
+      const SPRITE_SLEEP = "/pochacco-sleep.png";
+      const SPRITE_HAPPY = "/pochacco-happy.png";
+      const SPRITE_SAD = "/pochacco-sad.png";
+      const HUNGER_DECAY_PER_MIN = 1.2;
+      const HAPPINESS_DECAY_PER_MIN = 0.9;
+      const FEED_AMOUNT = 22;
+      const FEED_COOLDOWN_MS = 8000;
+      const GAME_WIN_HAPPINESS = 10;
+      const GAME_ROUNDS = 3;
+      const TICK_MS = 5000;
+      const DAY_MS = 24 * 60 * 60 * 1000;
+      const LOW_STAT_THRESHOLD = 25;
+      const HAPPY_STAT_THRESHOLD = 70;
+      const HAPPY_MOOD_MS = 3800;
+      const NIGHT_START_HOUR = 22;
+      const NIGHT_END_HOUR = 7;
+
       const nameScreen = document.getElementById("name-screen");
       const playScreen = document.getElementById("play-screen");
       const nameForm = document.getElementById("name-form");
       const nameInput = document.getElementById("player-name");
       const pochacco = document.getElementById("pochacco");
+      const pochaccoImg = document.getElementById("pochacco-img");
       const speech = document.getElementById("speech");
       const speechText = document.getElementById("speech-text");
-      const foodLayer = document.getElementById("food-layer");
+      const reactions = document.getElementById("reactions");
+      const bedtimeToast = document.getElementById("bedtime-toast");
+      const bedtimeYes = document.getElementById("bedtime-yes");
+      const bedtimeSnoozeBtn = document.getElementById("bedtime-snooze");
+      const changelogBtn = document.getElementById("changelog-btn");
+      const changelogBadge = document.getElementById("changelog-badge");
+      const changelogDialog = document.getElementById("changelog-dialog");
+      const changelogList = document.getElementById("changelog-list");
+      const statsDialog = document.getElementById("stats-dialog");
+      const gameDialog = document.getElementById("game-dialog");
+      const btnFeed = document.getElementById("btn-feed");
+      const btnLights = document.getElementById("btn-lights");
+      const btnGame = document.getElementById("btn-game");
+      const btnStats = document.getElementById("btn-stats");
+      const btnSound = document.getElementById("btn-sound");
+      const lightsLabel = document.getElementById("lights-label");
+      const lightsEmoji = document.getElementById("lights-emoji");
+      const btnReset = document.getElementById("btn-reset");
+      const statsClose = document.getElementById("stats-close");
+      const gameClose = document.getElementById("game-close");
+      const gameStatus = document.getElementById("game-status");
+      const gameRound = document.getElementById("game-round");
+      const gameCard = document.getElementById("game-card");
+      const gameControls = document.getElementById("game-controls");
+      const guessLower = document.getElementById("guess-lower");
+      const guessHigher = document.getElementById("guess-higher");
+      const gameAgain = document.getElementById("game-again");
 
-      let playerName = "";
-      let lastIndex = -1;
+      let state = createDefaultState("");
+      let playing = false;
+      let lastGreetingIndex = -1;
       let lastFoodGreetingIndex = -1;
       let hideTimer = 0;
-      let foodSpawnTimer = 0;
-      let foodId = 0;
-      const foodItems = new Set();
-      const foodChoices = ["🍓", "🍪", "🍙", "🥞", "🍩", "🍎"];
-      const foodSize = 48;
-      const floorRatio = 0.75;
-      const foodFallSpeed = 42;
-      const foodLifetimeAfterLanding = 10000;
+      let tickTimer = 0;
+      let zzzTimer = 0;
+      let happyMoodUntil = 0;
+      let happyMoodTimer = 0;
+      let soundMuted = localStorage.getItem(SOUND_MUTE_KEY) === "1";
+      let audioCtx = null;
+      let audioUnlocked = false;
 
-      function pickGreeting() {
-        if (!greetings.length) return `Hi ${playerName}!`;
-        let index = Math.floor(Math.random() * greetings.length);
-        if (greetings.length > 1) {
-          while (index === lastIndex) {
-            index = Math.floor(Math.random() * greetings.length);
-          }
-        }
-        lastIndex = index;
-        return greetings[index].replaceAll("{name}", playerName);
+      let gameShown = 5;
+      let gameSecret = 6;
+      let gameRoundIndex = 0;
+      let gameWins = 0;
+      let gameOver = false;
+
+      function createDefaultState(playerName) {
+        const now = Date.now();
+        return {
+          playerName,
+          hunger: 80,
+          happiness: 80,
+          bornAt: now,
+          lastTickAt: now,
+          lightsOn: true,
+          changelogSeenVersion: "",
+          lastFeedAt: 0,
+        };
       }
 
-      function pickFoodGreeting() {
-        if (!foodGreetings.length) return `Yum! Thanks, ${playerName}!`;
-        let index = Math.floor(Math.random() * foodGreetings.length);
-        if (foodGreetings.length > 1) {
-          while (index === lastFoodGreetingIndex) {
-            index = Math.floor(Math.random() * foodGreetings.length);
-          }
-        }
-        lastFoodGreetingIndex = index;
-        return foodGreetings[index].replaceAll("{name}", playerName);
+      function clamp(value, min, max) {
+        return Math.min(max, Math.max(min, value));
       }
 
-      function say(line) {
+      function todayKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+      }
+
+      function isNightHours(date = new Date()) {
+        const hour = date.getHours();
+        return hour >= NIGHT_START_HOUR || hour < NIGHT_END_HOUR;
+      }
+
+      function unlockAudio() {
+        if (audioUnlocked) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = audioCtx || new AC();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        audioUnlocked = true;
+      }
+
+      function playTone(freq, duration = 0.08, type = "sine", gain = 0.045) {
+        if (soundMuted || !audioUnlocked || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        g.gain.setValueAtTime(gain, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      function playSound(kind) {
+        if (soundMuted) return;
+        unlockAudio();
+        if (kind === "feed") {
+          playTone(520, 0.07, "triangle", 0.05);
+          window.setTimeout(() => playTone(720, 0.09, "triangle", 0.04), 70);
+        } else if (kind === "win") {
+          playTone(440, 0.08, "sine", 0.05);
+          window.setTimeout(() => playTone(660, 0.1, "sine", 0.05), 90);
+          window.setTimeout(() => playTone(880, 0.12, "sine", 0.04), 180);
+        } else if (kind === "lights") {
+          playTone(300, 0.1, "sine", 0.035);
+        } else if (kind === "tap") {
+          playTone(640, 0.05, "sine", 0.03);
+        } else if (kind === "ui") {
+          playTone(480, 0.04, "sine", 0.025);
+        }
+      }
+
+      function syncSoundUi() {
+        const label = document.getElementById("stat-sound");
+        if (label) label.textContent = soundMuted ? "Off" : "On";
+      }
+
+      function toggleSound() {
+        soundMuted = !soundMuted;
+        localStorage.setItem(SOUND_MUTE_KEY, soundMuted ? "1" : "0");
+        syncSoundUi();
+        if (!soundMuted) {
+          unlockAudio();
+          playSound("ui");
+        }
+      }
+
+      function burst(kind) {
+        if (!reactions) return;
+        reactions.innerHTML = "";
+        const bits =
+          kind === "crumbs"
+            ? ["🍎", "✨", "🍪", "✨"]
+            : kind === "wake"
+              ? ["☀️", "✨", "💛"]
+              : ["💖", "✨", "⭐", "✨"];
+        bits.forEach((char, index) => {
+          const span = document.createElement("span");
+          span.className = `reaction reaction--${index}`;
+          span.textContent = char;
+          reactions.append(span);
+        });
+        reactions.classList.remove("reactions--pop");
+        void reactions.offsetWidth;
+        reactions.classList.add("reactions--pop");
+        window.setTimeout(() => {
+          reactions.classList.remove("reactions--pop");
+          reactions.innerHTML = "";
+        }, 700);
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed.playerName !== "string" || !parsed.playerName)
+            return null;
+          return {
+            ...createDefaultState(parsed.playerName),
+            ...parsed,
+            hunger: clamp(Number(parsed.hunger) || 80, 0, 100),
+            happiness: clamp(Number(parsed.happiness) || 80, 0, 100),
+          };
+        } catch {
+          return null;
+        }
+      }
+
+      function saveState() {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      }
+
+      function clearState() {
+        localStorage.removeItem(SAVE_KEY);
+      }
+
+      function applyDecay(now = Date.now()) {
+        const elapsedMin = Math.max(0, (now - state.lastTickAt) / 60000);
+        if (elapsedMin <= 0) return;
+        state.hunger = clamp(state.hunger - HUNGER_DECAY_PER_MIN * elapsedMin, 0, 100);
+        state.happiness = clamp(state.happiness - HAPPINESS_DECAY_PER_MIN * elapsedMin, 0, 100);
+        state.lastTickAt = now;
+      }
+
+      function ageDays() {
+        return Math.max(0, Math.floor((Date.now() - state.bornAt) / DAY_MS));
+      }
+
+      function hasUnseenChangelog() {
+        return state.changelogSeenVersion !== LATEST_VERSION;
+      }
+
+      function updateChangelogBadge() {
+        changelogBadge.hidden = !hasUnseenChangelog();
+      }
+
+      function renderChangelog() {
+        changelogList.innerHTML = changelog
+          .map(
+            (entry) => `
+          <article class="change">
+            <div class="change__top">
+              <h3 class="change__title">${entry.title}</h3>
+              <span class="change__ver">v${entry.version}</span>
+            </div>
+            <p class="change__summary">${entry.summary}</p>
+            <ul class="change__list">
+              ${entry.highlights.map((item) => `<li>${item}</li>`).join("")}
+            </ul>
+          </article>
+        `,
+          )
+          .join("");
+      }
+
+      function markChangelogSeen() {
+        state.changelogSeenVersion = LATEST_VERSION;
+        if (state.playerName) saveState();
+        else {
+          const draft = loadState();
+          if (draft) {
+            draft.changelogSeenVersion = LATEST_VERSION;
+            localStorage.setItem(SAVE_KEY, JSON.stringify(draft));
+          } else {
+            localStorage.setItem("sanriogotchi-changelog-seen", LATEST_VERSION);
+          }
+        }
+        updateChangelogBadge();
+      }
+
+      function bootstrapChangelogSeen() {
+        const saved = loadState();
+        if (saved?.changelogSeenVersion) {
+          state.changelogSeenVersion = saved.changelogSeenVersion;
+        } else {
+          state.changelogSeenVersion =
+            localStorage.getItem("sanriogotchi-changelog-seen") || "";
+        }
+        updateChangelogBadge();
+      }
+
+      function currentMood() {
+        if (!state.lightsOn) return "sleepy";
+        if (state.hunger < LOW_STAT_THRESHOLD) return "hungry";
+        if (state.happiness < LOW_STAT_THRESHOLD) return "lonely";
+        if (state.happiness >= HAPPY_STAT_THRESHOLD && state.hunger >= LOW_STAT_THRESHOLD)
+          return "happy";
+        return "neutral";
+      }
+
+      function linesForMood(mood) {
+        if (mood === "happy") return happyLines;
+        if (mood === "hungry") return hungryLines;
+        if (mood === "lonely") return lonelyLines;
+        if (mood === "sleepy") return sleepyLines;
+        return neutralLines;
+      }
+
+      function pickFrom(list, kind) {
+        if (!list.length) return "";
+        const previous = kind === "food" ? lastFoodGreetingIndex : lastGreetingIndex;
+        let index = Math.floor(Math.random() * list.length);
+        if (list.length > 1) {
+          while (index === previous) {
+            index = Math.floor(Math.random() * list.length);
+          }
+        }
+        if (kind === "food") lastFoodGreetingIndex = index;
+        else lastGreetingIndex = index;
+        return list[index].replaceAll("{name}", state.playerName);
+      }
+
+      function say(line, { bounce = true, persistMs = 4200 } = {}) {
         speechText.textContent = line;
         speech.hidden = false;
         speech.classList.remove("speech--pop");
         void speech.offsetWidth;
         speech.classList.add("speech--pop");
-        pochacco.classList.remove("pochacco--bounce");
-        void pochacco.offsetWidth;
-        pochacco.classList.add("pochacco--bounce");
+        if (bounce) {
+          pochacco.classList.remove("pochacco--bounce");
+          void pochacco.offsetWidth;
+          pochacco.classList.add("pochacco--bounce");
+        }
         window.clearTimeout(hideTimer);
-        hideTimer = window.setTimeout(() => {
+        if (persistMs > 0) {
+          hideTimer = window.setTimeout(() => {
+            speech.hidden = true;
+          }, persistMs);
+        }
+      }
+
+      function showZzz(persist = false) {
+        const line = pickFrom(sleepyLines, "greet") || "zzz…";
+        say(line, { bounce: false, persistMs: persist ? 0 : 2800 });
+      }
+
+      function syncSprite() {
+        if (!state.lightsOn) {
+          pochaccoImg.src = SPRITE_SLEEP;
+          pochaccoImg.alt = "Pochacco sleeping";
+          return;
+        }
+        if (Date.now() < happyMoodUntil) {
+          pochaccoImg.src = SPRITE_HAPPY;
+          pochaccoImg.alt = "Pochacco happy";
+          return;
+        }
+        if (state.hunger < LOW_STAT_THRESHOLD || state.happiness < LOW_STAT_THRESHOLD) {
+          pochaccoImg.src = SPRITE_SAD;
+          pochaccoImg.alt = "Pochacco sad";
+          return;
+        }
+        pochaccoImg.src = SPRITE_AWAKE;
+        pochaccoImg.alt = "Pochacco";
+      }
+
+      function flashHappy() {
+        happyMoodUntil = Date.now() + HAPPY_MOOD_MS;
+        syncSprite();
+        window.clearTimeout(happyMoodTimer);
+        happyMoodTimer = window.setTimeout(() => syncSprite(), HAPPY_MOOD_MS + 50);
+      }
+
+      function hideBedtimeToast() {
+        bedtimeToast.hidden = true;
+      }
+
+      function snoozeBedtime() {
+        localStorage.setItem(BEDTIME_SNOOZE_KEY, todayKey());
+        hideBedtimeToast();
+      }
+
+      function checkBedtimeNudge() {
+        if (!playing || !state.lightsOn || !isNightHours()) {
+          hideBedtimeToast();
+          return;
+        }
+        if (localStorage.getItem(BEDTIME_SNOOZE_KEY) === todayKey()) {
+          hideBedtimeToast();
+          return;
+        }
+        bedtimeToast.hidden = false;
+      }
+
+      function syncLightsUi() {
+        document.body.classList.toggle("is-asleep", !state.lightsOn);
+        lightsLabel.textContent = state.lightsOn ? "Lights off" : "Lights on";
+        lightsEmoji.textContent = state.lightsOn ? "💡" : "🌙";
+        btnFeed.disabled = !state.lightsOn;
+        btnGame.disabled = !state.lightsOn;
+        syncSprite();
+        window.clearInterval(zzzTimer);
+        if (!state.lightsOn) {
+          hideBedtimeToast();
+          showZzz(true);
+          zzzTimer = window.setInterval(() => {
+            if (!state.lightsOn && playing) showZzz(true);
+          }, 5000);
+        } else if (speechText.textContent.includes("zzz")) {
           speech.hidden = true;
-        }, 4200);
+          checkBedtimeNudge();
+        }
       }
 
-      function showGreeting() {
-        say(pickGreeting());
+      function syncStatsUi() {
+        document.getElementById("stat-name").textContent = state.playerName;
+        document.getElementById("stat-age").textContent = String(ageDays());
+        const hunger = Math.round(state.hunger);
+        const happiness = Math.round(state.happiness);
+        document.getElementById("stat-hunger-val").textContent = `${hunger}`;
+        document.getElementById("stat-happiness-val").textContent = `${happiness}`;
+        document.getElementById("stat-hunger-bar").style.width = `${hunger}%`;
+        document.getElementById("stat-happiness-bar").style.width = `${happiness}%`;
+        document.getElementById("stat-lights").textContent = state.lightsOn ? "On" : "Off";
+        syncSoundUi();
       }
 
-      function showFoodGreeting() {
-        say(pickFoodGreeting());
+      function enterPlay() {
+        playing = true;
+        applyDecay();
+        saveState();
+        nameScreen.hidden = true;
+        playScreen.hidden = false;
+        document.body.classList.add("is-playing");
+        syncLightsUi();
+        checkBedtimeNudge();
+        window.clearInterval(tickTimer);
+        tickTimer = window.setInterval(() => {
+          if (!playing) return;
+          applyDecay();
+          saveState();
+          syncSprite();
+          checkBedtimeNudge();
+          if (statsDialog.open) syncStatsUi();
+        }, TICK_MS);
       }
 
-      function randomBetween(min, max) {
-        return min + Math.random() * (max - min);
+      function exitToName() {
+        playing = false;
+        window.clearInterval(tickTimer);
+        window.clearInterval(zzzTimer);
+        window.clearTimeout(happyMoodTimer);
+        happyMoodUntil = 0;
+        hideBedtimeToast();
+        state = createDefaultState("");
+        bootstrapChangelogSeen();
+        playScreen.hidden = true;
+        nameScreen.hidden = false;
+        document.body.classList.remove("is-playing", "is-asleep");
+        nameInput.value = "";
+        nameInput.focus();
       }
 
-      function getFloorY() {
-        return window.innerHeight * floorRatio;
+      function openChangelog() {
+        playSound("ui");
+        renderChangelog();
+        changelogDialog.showModal();
+        markChangelogSeen();
       }
 
-      function renderFood(food) {
-        food.element.style.transform = `translate(${food.x - foodSize / 2}px, ${food.y - foodSize / 2}px)`;
+      function openStats() {
+        playSound("ui");
+        applyDecay();
+        saveState();
+        syncStatsUi();
+        statsDialog.showModal();
       }
 
-      function removeFood(food) {
-        window.cancelAnimationFrame(food.animationFrame);
-        window.clearTimeout(food.removeTimer);
-        foodItems.delete(food);
-        food.element.remove();
+      function rollNumber(exclude) {
+        let n = 1 + Math.floor(Math.random() * 10);
+        while (n === exclude) n = 1 + Math.floor(Math.random() * 10);
+        return n;
       }
 
-      function landFood(food) {
-        food.y = getFloorY();
-        food.landed = true;
-        food.dragging = false;
-        renderFood(food);
-        food.element.classList.remove("food--landing");
-        void food.element.offsetWidth;
-        food.element.classList.add("food--landing");
-        window.clearTimeout(food.removeTimer);
-        food.removeTimer = window.setTimeout(() => removeFood(food), foodLifetimeAfterLanding);
+      function setupGameRound() {
+        gameSecret = rollNumber(gameShown);
+        gameCard.textContent = String(gameShown);
+        gameRound.textContent = `Round ${gameRoundIndex + 1} / ${GAME_ROUNDS}`;
+        gameStatus.textContent = "Is the next number higher or lower?";
+        gameControls.hidden = false;
+        gameAgain.hidden = true;
+        guessLower.disabled = false;
+        guessHigher.disabled = false;
       }
 
-      function fallFood(food) {
-        food.landed = false;
-        food.lastFrameTime = performance.now();
+      function startGame() {
+        if (!state.lightsOn) return;
+        playSound("ui");
+        gameRoundIndex = 0;
+        gameWins = 0;
+        gameOver = false;
+        gameShown = 1 + Math.floor(Math.random() * 10);
+        setupGameRound();
+        gameDialog.showModal();
+      }
 
-        function tick(now) {
-          if (food.dragging || food.landed) return;
-          const deltaSeconds = Math.min((now - food.lastFrameTime) / 1000, 0.05);
-          food.lastFrameTime = now;
-          food.y += foodFallSpeed * deltaSeconds;
+      function finishGame() {
+        gameOver = true;
+        gameControls.hidden = true;
+        gameAgain.hidden = false;
+        gameStatus.textContent =
+          gameWins > 0
+            ? `Nice! ${gameWins} win${gameWins === 1 ? "" : "s"} — happiness +${gameWins * GAME_WIN_HAPPINESS}!`
+            : "No wins this time — want to try again?";
+        applyDecay();
+        state.happiness = clamp(state.happiness + gameWins * GAME_WIN_HAPPINESS, 0, 100);
+        saveState();
+        if (gameWins > 0) {
+          flashHappy();
+          burst("hearts");
+          playSound("win");
+          say(`That was fun, ${state.playerName}! Happiness up!`);
+        } else {
+          syncSprite();
+        }
+      }
 
-          if (food.y >= getFloorY()) {
-            landFood(food);
+      function resolveGuess(higher) {
+        if (gameOver) return;
+        const correct = higher ? gameSecret > gameShown : gameSecret < gameShown;
+        gameCard.textContent = String(gameSecret);
+        guessLower.disabled = true;
+        guessHigher.disabled = true;
+        playSound("tap");
+        gameStatus.textContent = correct
+          ? `Yes! It was ${gameSecret}.`
+          : `Oops — it was ${gameSecret}.`;
+        if (correct) gameWins += 1;
+        window.setTimeout(() => {
+          gameRoundIndex += 1;
+          if (gameRoundIndex >= GAME_ROUNDS) {
+            finishGame();
             return;
           }
-
-          renderFood(food);
-          food.animationFrame = window.requestAnimationFrame(tick);
-        }
-
-        food.animationFrame = window.requestAnimationFrame(tick);
+          gameShown = gameSecret;
+          setupGameRound();
+        }, 900);
       }
 
-      function wasFedToPochacco(food) {
-        const pochaccoBounds = pochacco.getBoundingClientRect();
-        return (
-          food.x >= pochaccoBounds.left &&
-          food.x <= pochaccoBounds.right &&
-          food.y >= pochaccoBounds.top &&
-          food.y <= pochaccoBounds.bottom
-        );
-      }
-
-      function releaseFood(food) {
-        if (wasFedToPochacco(food)) {
-          removeFood(food);
-          showFoodGreeting();
+      function onFeed() {
+        if (!state.lightsOn || btnFeed.disabled) return;
+        const now = Date.now();
+        if (now - state.lastFeedAt < FEED_COOLDOWN_MS) {
+          say(`Still chewing, ${state.playerName}…`);
           return;
         }
+        applyDecay(now);
+        state.hunger = clamp(state.hunger + FEED_AMOUNT, 0, 100);
+        state.lastFeedAt = now;
+        saveState();
+        flashHappy();
+        burst("crumbs");
+        playSound("feed");
+        say(pickFrom(foodGreetings, "food") || `Yum! Thanks, ${state.playerName}!`);
+      }
 
-        if (food.y >= getFloorY()) {
-          landFood(food);
+      function onToggleLights() {
+        applyDecay();
+        state.lightsOn = !state.lightsOn;
+        saveState();
+        playSound("lights");
+        syncLightsUi();
+        if (state.lightsOn) {
+          burst("wake");
+          say(`Good morning, ${state.playerName}!`);
+        }
+      }
+
+      function onTapPochacco() {
+        playSound("tap");
+        if (!state.lightsOn) {
+          showZzz(true);
           return;
         }
-
-        fallFood(food);
+        const mood = currentMood();
+        syncSprite();
+        say(pickFrom(linesForMood(mood), "greet") || `Hi ${state.playerName}!`);
       }
 
-      function makeFoodDraggable(food) {
-        food.element.addEventListener("pointerdown", (event) => {
-          event.preventDefault();
-          food.dragging = true;
-          food.landed = false;
-          window.cancelAnimationFrame(food.animationFrame);
-          window.clearTimeout(food.removeTimer);
-          food.element.classList.remove("food--landing");
-          food.element.setPointerCapture(event.pointerId);
-          food.x = event.clientX;
-          food.y = event.clientY;
-          renderFood(food);
-        });
+      document.addEventListener("pointerdown", () => unlockAudio(), { once: true, passive: true });
 
-        food.element.addEventListener("pointermove", (event) => {
-          if (!food.dragging) return;
-          food.x = event.clientX;
-          food.y = event.clientY;
-          renderFood(food);
-        });
-
-        food.element.addEventListener("pointerup", (event) => {
-          if (!food.dragging) return;
-          food.dragging = false;
-          food.element.releasePointerCapture(event.pointerId);
-          releaseFood(food);
-        });
-
-        food.element.addEventListener("pointercancel", (event) => {
-          if (!food.dragging) return;
-          food.dragging = false;
-          food.element.releasePointerCapture(event.pointerId);
-          releaseFood(food);
-        });
-      }
-
-      function spawnFood() {
-        if (playScreen.hidden) return;
-
-        const element = document.createElement("button");
-        const label = foodChoices[Math.floor(Math.random() * foodChoices.length)];
-        element.type = "button";
-        element.className = "food";
-        element.setAttribute("aria-label", `Drag ${label} to feed Pochacco`);
-        element.innerHTML = `<span class="food__emoji" aria-hidden="true">${label}</span>`;
-        foodLayer.append(element);
-
-        const food = {
-          id: foodId,
-          element,
-          x: randomBetween(foodSize, window.innerWidth - foodSize),
-          y: -foodSize,
-          dragging: false,
-          landed: false,
-          animationFrame: 0,
-          lastFrameTime: performance.now(),
-          removeTimer: 0,
-        };
-
-        foodId += 1;
-        foodItems.add(food);
-        renderFood(food);
-        makeFoodDraggable(food);
-        fallFood(food);
-      }
-
-      function scheduleFoodDrop() {
-        window.clearTimeout(foodSpawnTimer);
-        foodSpawnTimer = window.setTimeout(() => {
-          spawnFood();
-          scheduleFoodDrop();
-        }, randomBetween(2600, 6200));
-      }
+      changelogBtn.addEventListener("click", openChangelog);
+      changelogDialog.addEventListener("close", () => markChangelogSeen());
 
       nameForm.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -327,28 +857,74 @@ import { Analytics } from "@vercel/analytics/astro";
           nameInput.focus();
           return;
         }
-        playerName = value;
-        nameScreen.hidden = true;
-        playScreen.hidden = false;
-        document.body.classList.add("is-playing");
-        scheduleFoodDrop();
+        const seen =
+          state.changelogSeenVersion ||
+          localStorage.getItem("sanriogotchi-changelog-seen") ||
+          "";
+        state = createDefaultState(value);
+        state.changelogSeenVersion = seen;
+        unlockAudio();
+        playSound("ui");
+        enterPlay();
       });
 
-      pochacco.addEventListener("click", showGreeting);
-      pochacco.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          showGreeting();
+      pochacco.addEventListener("click", onTapPochacco);
+      btnFeed.addEventListener("click", onFeed);
+      btnLights.addEventListener("click", onToggleLights);
+      btnGame.addEventListener("click", startGame);
+      btnStats.addEventListener("click", openStats);
+      btnSound.addEventListener("click", toggleSound);
+      statsClose.addEventListener("click", () => statsDialog.close());
+      gameClose.addEventListener("click", () => gameDialog.close());
+      guessLower.addEventListener("click", () => resolveGuess(false));
+      guessHigher.addEventListener("click", () => resolveGuess(true));
+      gameAgain.addEventListener("click", startGame);
+      bedtimeYes.addEventListener("click", () => {
+        hideBedtimeToast();
+        if (state.lightsOn) onToggleLights();
+        else snoozeBedtime();
+      });
+      bedtimeSnoozeBtn.addEventListener("click", () => {
+        playSound("ui");
+        snoozeBedtime();
+      });
+
+      btnReset.addEventListener("click", () => {
+        const ok = window.confirm(
+          "Start fresh with a new friend? Your current save will be cleared.",
+        );
+        if (!ok) return;
+        const seen = state.changelogSeenVersion;
+        clearState();
+        if (seen) localStorage.setItem("sanriogotchi-changelog-seen", seen);
+        statsDialog.close();
+        exitToName();
+      });
+
+      statsDialog.addEventListener("click", (event) => {
+        if (event.target === statsDialog) statsDialog.close();
+      });
+      gameDialog.addEventListener("click", (event) => {
+        if (event.target === gameDialog) gameDialog.close();
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && playing) {
+          applyDecay();
+          saveState();
+          syncSprite();
+          checkBedtimeNudge();
         }
       });
 
-      window.addEventListener("resize", () => {
-        foodItems.forEach((food) => {
-          food.x = Math.min(Math.max(food.x, foodSize / 2), window.innerWidth - foodSize / 2);
-          if (food.landed) food.y = getFloorY();
-          renderFood(food);
-        });
-      });
+      renderChangelog();
+      bootstrapChangelogSeen();
+      syncSoundUi();
+      const existing = loadState();
+      if (existing) {
+        state = existing;
+        enterPlay();
+      }
     </script>
 
     <style is:global>
@@ -365,6 +941,7 @@ import { Analytics } from "@vercel/analytics/astro";
         --accent-deep: #c73348;
         --bubble: #fffafc;
         --shadow: rgba(42, 36, 48, 0.18);
+        --panel: rgba(255, 250, 252, 0.92);
         --font-display: "Fredoka", system-ui, sans-serif;
         --font-body: "Nunito", system-ui, sans-serif;
       }
@@ -379,6 +956,7 @@ import { Analytics } from "@vercel/analytics/astro";
       body {
         height: 100%;
         margin: 0;
+        overscroll-behavior: none;
       }
 
       body {
@@ -387,6 +965,16 @@ import { Analytics } from "@vercel/analytics/astro";
         color: var(--ink);
         font-family: var(--font-body);
         background: var(--sky-mid);
+        touch-action: manipulation;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      input,
+      textarea {
+        -webkit-user-select: text;
+        user-select: text;
       }
 
       .sr-only {
@@ -414,6 +1002,23 @@ import { Analytics } from "@vercel/analytics/astro";
             var(--sky-bottom) 78%,
             #ffd6e4 100%
           );
+        transition: filter 400ms ease;
+      }
+
+      .night-veil {
+        position: absolute;
+        inset: 0;
+        background: rgba(18, 24, 48, 0);
+        pointer-events: none;
+        transition: background 400ms ease;
+      }
+
+      body.is-asleep .sky {
+        filter: saturate(0.7) brightness(0.55);
+      }
+
+      body.is-asleep .night-veil {
+        background: rgba(18, 24, 48, 0.45);
       }
 
       .sky__glow {
@@ -477,14 +1082,12 @@ import { Analytics } from "@vercel/analytics/astro";
         left: -10%;
         animation-duration: 38s;
       }
-
       .cloud--1::before {
         width: 56px;
         height: 56px;
         top: -28px;
         left: 24px;
       }
-
       .cloud--1::after {
         width: 72px;
         height: 72px;
@@ -501,14 +1104,12 @@ import { Analytics } from "@vercel/analytics/astro";
         animation-delay: -12s;
         opacity: 0.85;
       }
-
       .cloud--2::before {
         width: 70px;
         height: 70px;
         top: -34px;
         left: 30px;
       }
-
       .cloud--2::after {
         width: 90px;
         height: 90px;
@@ -525,14 +1126,12 @@ import { Analytics } from "@vercel/analytics/astro";
         animation-delay: -20s;
         opacity: 0.75;
       }
-
       .cloud--3::before {
         width: 44px;
         height: 44px;
         top: -22px;
         left: 18px;
       }
-
       .cloud--3::after {
         width: 58px;
         height: 58px;
@@ -549,14 +1148,12 @@ import { Analytics } from "@vercel/analytics/astro";
         animation-delay: -8s;
         opacity: 0.7;
       }
-
       .cloud--4::before {
         width: 62px;
         height: 62px;
         top: -30px;
         left: 28px;
       }
-
       .cloud--4::after {
         width: 78px;
         height: 78px;
@@ -570,14 +1167,12 @@ import { Analytics } from "@vercel/analytics/astro";
         right: -10%;
         border-radius: 50% 50% 0 0;
       }
-
       .hill--back {
         bottom: -8%;
         height: 28%;
         background: var(--hill-back);
         opacity: 0.85;
       }
-
       .hill--front {
         bottom: -14%;
         height: 26%;
@@ -597,9 +1192,40 @@ import { Analytics } from "@vercel/analytics/astro";
         width: min(100%, 28rem);
         text-align: center;
       }
-
       .screen[hidden] {
         display: none;
+      }
+
+      .changelog-btn {
+        position: fixed;
+        top: max(0.85rem, env(safe-area-inset-top));
+        left: max(0.85rem, env(safe-area-inset-left));
+        z-index: 20;
+        width: 2.75rem;
+        height: 2.75rem;
+        border: 0;
+        border-radius: 1rem;
+        background: var(--panel);
+        box-shadow: 0 8px 20px var(--shadow);
+        cursor: pointer;
+        color: var(--accent);
+        font-size: 1.2rem;
+        font-weight: 800;
+      }
+
+      .changelog-btn__badge {
+        position: absolute;
+        top: -0.25rem;
+        right: -0.25rem;
+        width: 1.1rem;
+        height: 1.1rem;
+        border-radius: 50%;
+        background: var(--accent);
+        color: white;
+        font-size: 0.7rem;
+        font-weight: 800;
+        display: grid;
+        place-items: center;
       }
 
       .brand {
@@ -658,15 +1284,6 @@ import { Analytics } from "@vercel/analytics/astro";
         font-weight: 700;
         text-align: center;
         outline: none;
-        transition:
-          border-color 180ms ease,
-          box-shadow 180ms ease,
-          transform 180ms ease;
-      }
-
-      .name-input::placeholder {
-        color: rgba(90, 79, 99, 0.55);
-        font-weight: 500;
       }
 
       .name-input:focus {
@@ -686,14 +1303,6 @@ import { Analytics } from "@vercel/analytics/astro";
         font-weight: 600;
         cursor: pointer;
         box-shadow: 0 8px 0 var(--accent-deep);
-        transition:
-          transform 120ms ease,
-          box-shadow 120ms ease,
-          background 120ms ease;
-      }
-
-      .name-submit:hover {
-        background: #f05568;
       }
 
       .name-submit:active {
@@ -708,75 +1317,73 @@ import { Analytics } from "@vercel/analytics/astro";
         display: grid;
         place-items: center;
         padding: 1rem;
+        padding-top: max(4rem, calc(env(safe-area-inset-top) + 3.25rem));
+        padding-bottom: max(1rem, env(safe-area-inset-bottom));
+        padding-left: max(1rem, env(safe-area-inset-left));
+        padding-right: max(1rem, env(safe-area-inset-right));
+        overscroll-behavior: none;
+        touch-action: manipulation;
       }
 
       .screen--play[hidden] {
         display: none;
       }
 
-      .hint {
-        position: absolute;
-        bottom: max(1.4rem, env(safe-area-inset-bottom));
-        left: 0;
-        right: 0;
-        margin: 0;
-        color: rgba(42, 36, 48, 0.55);
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        font-size: 0.78rem;
-        animation: pulse-hint 2.4s ease-in-out infinite;
-      }
-
-      .food-layer {
-        position: fixed;
-        inset: 0;
-        z-index: 3;
-        pointer-events: none;
-      }
-
-      .food {
-        position: absolute;
-        top: 0;
-        left: 0;
+      .play-layout {
         display: grid;
-        place-items: center;
-        width: 48px;
-        height: 48px;
-        padding: 0;
+        gap: 1.25rem;
+        justify-items: center;
+        width: min(100%, 26rem);
+        position: relative;
+      }
+
+      .actions {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.55rem;
+        width: 100%;
+        padding: 0.55rem;
+        border-radius: 1.35rem;
+        background: rgba(255, 250, 252, 0.72);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 10px 28px var(--shadow);
+      }
+
+      .action {
+        appearance: none;
         border: 0;
-        border-radius: 50%;
-        background:
-          radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.9), transparent 32%),
-          linear-gradient(145deg, #fff6ca, #ffc9de);
-        box-shadow:
-          0 10px 18px rgba(42, 36, 48, 0.18),
-          inset 0 -4px 0 rgba(232, 69, 90, 0.14);
-        cursor: grab;
-        font-size: 1.85rem;
-        touch-action: none;
-        user-select: none;
-        pointer-events: auto;
-        will-change: transform;
+        border-radius: 1rem;
+        padding: 0.75rem 0.35rem;
+        min-height: 4.1rem;
+        background: white;
+        color: var(--ink);
+        cursor: pointer;
+        display: grid;
+        gap: 0.25rem;
+        justify-items: center;
+        font-family: var(--font-display);
+        box-shadow: 0 4px 0 rgba(42, 36, 48, 0.08);
+        touch-action: manipulation;
       }
 
-      .food:active {
-        cursor: grabbing;
+      .action:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
       }
 
-      .food:focus-visible {
-        outline: 3px solid var(--accent);
-        outline-offset: 4px;
+      .action:not(:disabled):active {
+        transform: translateY(2px);
+        box-shadow: 0 2px 0 rgba(42, 36, 48, 0.08);
       }
 
-      .food__emoji {
-        display: block;
-        filter: drop-shadow(0 2px 0 rgba(255, 255, 255, 0.65));
-        pointer-events: none;
+      .action__emoji {
+        font-size: 1.25rem;
+        line-height: 1;
       }
 
-      .food--landing .food__emoji {
-        animation: food-bounce 860ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+      .action__label {
+        font-size: 0.72rem;
+        font-weight: 600;
       }
 
       .stage {
@@ -784,7 +1391,94 @@ import { Analytics } from "@vercel/analytics/astro";
         z-index: 2;
         display: grid;
         place-items: center;
-        width: min(78vw, 320px);
+        width: min(78vw, 300px);
+      }
+
+      .reactions {
+        position: absolute;
+        inset: 10% 5% 35%;
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      .reaction {
+        position: absolute;
+        left: 50%;
+        top: 55%;
+        font-size: 1.15rem;
+        opacity: 0;
+        transform: translate(-50%, 0) scale(0.6);
+      }
+
+      .reactions--pop .reaction {
+        animation: reaction-fly 650ms ease-out forwards;
+      }
+
+      .reactions--pop .reaction--0 {
+        animation-delay: 0ms;
+        --dx: -42px;
+        --dy: -58px;
+      }
+      .reactions--pop .reaction--1 {
+        animation-delay: 40ms;
+        --dx: 8px;
+        --dy: -72px;
+      }
+      .reactions--pop .reaction--2 {
+        animation-delay: 80ms;
+        --dx: 46px;
+        --dy: -52px;
+      }
+      .reactions--pop .reaction--3 {
+        animation-delay: 110ms;
+        --dx: -8px;
+        --dy: -88px;
+      }
+
+      .bedtime-toast {
+        width: min(100%, 18rem);
+        padding: 0.75rem 0.85rem;
+        border-radius: 1rem;
+        background: rgba(255, 250, 252, 0.95);
+        box-shadow: 0 12px 28px var(--shadow);
+        z-index: 5;
+        text-align: center;
+        animation: rise 400ms ease both;
+      }
+
+      .bedtime-toast[hidden] {
+        display: none;
+      }
+
+      .bedtime-toast__text {
+        margin: 0 0 0.65rem;
+        font-weight: 800;
+        font-size: 0.92rem;
+      }
+
+      .bedtime-toast__actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.45rem;
+      }
+
+      .bedtime-toast__btn {
+        border: 0;
+        border-radius: 999px;
+        padding: 0.55rem 0.4rem;
+        background: white;
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 0.82rem;
+        cursor: pointer;
+        box-shadow: 0 3px 0 rgba(42, 36, 48, 0.1);
+        touch-action: manipulation;
+      }
+
+      .bedtime-toast__btn--yes {
+        background: var(--accent);
+        color: white;
+        box-shadow: 0 3px 0 var(--accent-deep);
       }
 
       .speech {
@@ -816,7 +1510,6 @@ import { Analytics } from "@vercel/analytics/astro";
         background: var(--bubble);
         transform: translateX(-50%) rotate(45deg);
         border-radius: 3px;
-        box-shadow: 4px 4px 10px rgba(42, 36, 48, 0.08);
       }
 
       .speech--pop {
@@ -827,7 +1520,6 @@ import { Analytics } from "@vercel/analytics/astro";
         position: relative;
         z-index: 1;
         margin: 0;
-        font-family: var(--font-body);
         font-size: clamp(0.95rem, 3.4vw, 1.05rem);
         font-weight: 700;
         line-height: 1.35;
@@ -839,21 +1531,21 @@ import { Analytics } from "@vercel/analytics/astro";
         background: transparent;
         padding: 0;
         cursor: pointer;
-        width: min(70vw, 260px);
+        width: min(70vw, 240px);
         aspect-ratio: 1;
         border-radius: 50%;
         animation: hover-bob 3.2s ease-in-out infinite;
         filter: drop-shadow(0 18px 22px rgba(42, 36, 48, 0.22));
-        transition: filter 160ms ease;
+      }
+
+      body.is-asleep .pochacco {
+        animation: sleep-bob 4.5s ease-in-out infinite;
+        filter: drop-shadow(0 10px 16px rgba(18, 24, 48, 0.35));
       }
 
       .pochacco:focus-visible {
         outline: 3px solid var(--accent);
         outline-offset: 8px;
-      }
-
-      .pochacco:active {
-        filter: drop-shadow(0 10px 14px rgba(42, 36, 48, 0.2));
       }
 
       .pochacco--bounce {
@@ -867,11 +1559,218 @@ import { Analytics } from "@vercel/analytics/astro";
         width: 100%;
         height: 100%;
         object-fit: contain;
-        /* Knock out the asset's solid black backdrop over the pastel sky */
         mix-blend-mode: screen;
         user-select: none;
         -webkit-user-drag: none;
         pointer-events: none;
+      }
+
+      .modal {
+        border: 0;
+        padding: 0;
+        background: transparent;
+        max-width: calc(100vw - 2rem);
+      }
+
+      .modal::backdrop {
+        background: rgba(42, 36, 48, 0.35);
+        backdrop-filter: blur(4px);
+      }
+
+      .modal__card {
+        width: min(92vw, 22rem);
+        margin: auto;
+        border: 0;
+        border-radius: 1.4rem;
+        background: var(--panel);
+        box-shadow: 0 18px 40px rgba(42, 36, 48, 0.25);
+        overflow: hidden;
+      }
+
+      .modal__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem 1rem 0.5rem;
+      }
+
+      .modal__title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.35rem;
+      }
+
+      .modal__close {
+        border: 0;
+        background: rgba(42, 36, 48, 0.06);
+        width: 2rem;
+        height: 2rem;
+        border-radius: 999px;
+        cursor: pointer;
+        font-size: 0.95rem;
+      }
+
+      .modal__body {
+        padding: 0.5rem 1rem 1.15rem;
+        text-align: left;
+        max-height: min(60vh, 28rem);
+        overflow: auto;
+      }
+
+      .change + .change {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(42, 36, 48, 0.08);
+      }
+
+      .change__top {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.75rem;
+        align-items: baseline;
+      }
+
+      .change__title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.05rem;
+      }
+
+      .change__ver {
+        color: var(--ink-soft);
+        font-size: 0.8rem;
+        font-weight: 700;
+      }
+
+      .change__summary {
+        margin: 0.35rem 0 0.55rem;
+        color: var(--ink-soft);
+        font-size: 0.95rem;
+      }
+
+      .change__list {
+        margin: 0;
+        padding-left: 1.1rem;
+        font-size: 0.9rem;
+      }
+
+      .stat-meta,
+      .stat-lights {
+        margin: 0 0 0.85rem;
+        color: var(--ink-soft);
+        font-size: 0.95rem;
+      }
+
+      .meter {
+        margin-bottom: 0.85rem;
+      }
+
+      .meter__row {
+        display: flex;
+        justify-content: space-between;
+        font-weight: 800;
+        font-size: 0.9rem;
+        margin-bottom: 0.3rem;
+      }
+
+      .meter__track {
+        height: 0.75rem;
+        border-radius: 999px;
+        background: rgba(42, 36, 48, 0.08);
+        overflow: hidden;
+      }
+
+      .meter__fill {
+        height: 100%;
+        width: 0%;
+        border-radius: inherit;
+        transition: width 280ms ease;
+      }
+
+      .meter__fill--hunger {
+        background: linear-gradient(90deg, #ffb347, #ff7a59);
+      }
+
+      .meter__fill--happy {
+        background: linear-gradient(90deg, #7ad7f0, #ff8eb5);
+      }
+
+      .ghost-btn {
+        width: 100%;
+        margin-top: 0.5rem;
+        border: 2px dashed rgba(42, 36, 48, 0.18);
+        border-radius: 999px;
+        background: transparent;
+        padding: 0.7rem 1rem;
+        font-family: var(--font-display);
+        font-weight: 600;
+        cursor: pointer;
+        color: var(--ink-soft);
+        touch-action: manipulation;
+      }
+
+      .ghost-btn--toggle {
+        border-style: solid;
+        color: var(--ink);
+      }
+
+      .game-body {
+        text-align: center;
+      }
+
+      .game-status {
+        margin: 0 0 0.35rem;
+        font-weight: 700;
+      }
+
+      .game-round {
+        margin: 0 0 0.85rem;
+        color: var(--ink-soft);
+        font-size: 0.85rem;
+        font-weight: 700;
+      }
+
+      .game-card {
+        display: grid;
+        place-items: center;
+        width: 5.5rem;
+        height: 5.5rem;
+        margin: 0 auto 1rem;
+        border-radius: 1.25rem;
+        background: white;
+        box-shadow: 0 8px 0 rgba(42, 36, 48, 0.08);
+        font-family: var(--font-display);
+        font-size: 2.4rem;
+        font-weight: 700;
+      }
+
+      .game-controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.6rem;
+      }
+
+      .game-btn {
+        border: 0;
+        border-radius: 999px;
+        padding: 0.8rem 1rem;
+        background: white;
+        font-family: var(--font-display);
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 5px 0 rgba(42, 36, 48, 0.1);
+      }
+
+      .game-btn--accent {
+        background: var(--accent);
+        color: white;
+        box-shadow: 0 5px 0 var(--accent-deep);
+      }
+
+      .game-btn:disabled {
+        opacity: 0.5;
+        cursor: default;
       }
 
       @keyframes hover-bob {
@@ -881,6 +1780,16 @@ import { Analytics } from "@vercel/analytics/astro";
         }
         50% {
           transform: translateY(-18px);
+        }
+      }
+
+      @keyframes sleep-bob {
+        0%,
+        100% {
+          transform: translateY(4px);
+        }
+        50% {
+          transform: translateY(-4px);
         }
       }
 
@@ -904,6 +1813,20 @@ import { Analytics } from "@vercel/analytics/astro";
         to {
           opacity: 1;
           transform: translateX(-50%) translateY(0) scale(1);
+        }
+      }
+
+      @keyframes reaction-fly {
+        0% {
+          opacity: 0;
+          transform: translate(-50%, 0) scale(0.5);
+        }
+        20% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 0;
+          transform: translate(calc(-50% + var(--dx)), var(--dy)) scale(1.05);
         }
       }
 
@@ -947,37 +1870,6 @@ import { Analytics } from "@vercel/analytics/astro";
         }
       }
 
-      @keyframes pulse-hint {
-        0%,
-        100% {
-          opacity: 0.45;
-        }
-        50% {
-          opacity: 0.85;
-        }
-      }
-
-      @keyframes food-bounce {
-        0% {
-          transform: translateY(0) scaleX(1) scaleY(1);
-        }
-        16% {
-          transform: translateY(12px) scaleX(1.12) scaleY(0.82);
-        }
-        34% {
-          transform: translateY(-22px) scaleX(0.92) scaleY(1.08);
-        }
-        52% {
-          transform: translateY(7px) scaleX(1.08) scaleY(0.9);
-        }
-        70% {
-          transform: translateY(-10px) scaleX(0.96) scaleY(1.04);
-        }
-        100% {
-          transform: translateY(0) scaleX(1) scaleY(1);
-        }
-      }
-
       @media (prefers-reduced-motion: reduce) {
         .sky__glow,
         .cloud,
@@ -986,10 +1878,8 @@ import { Analytics } from "@vercel/analytics/astro";
         .headline,
         .lede,
         .name-form,
-        .hint,
         .speech--pop,
-        .pochacco--bounce,
-        .food--landing .food__emoji {
+        .pochacco--bounce {
           animation: none !important;
         }
 
