@@ -7,9 +7,36 @@ export type ChangelogEntry = {
 };
 
 /** Newest first. Bump `LATEST_VERSION` when you add an entry. */
-export const LATEST_VERSION = "0.3.0";
+export const LATEST_VERSION = "0.4.0";
 
 export const changelog: ChangelogEntry[] = [
+  {
+    version: "0.4.0",
+    date: "2026-08-07",
+    title: "More playtime under new skies",
+    summary:
+      "Three cozy minigames, a soft welcome-back note after you've been away, and a sky that follows the day.",
+    highlights: [
+      "Pick High/Low, Memory Match, or Sparkle Tap from Game",
+      "A gentle “welcome back” summary when you return",
+      "Day, noon, and night backdrops from your clock",
+      "A light little puddle after snacks — tap to tidy (no mean penalties)",
+      "Smarter offline meter catch-up (won't wipe everything after a long nap)",
+      "Fresher happy / sad / sleep art",
+    ],
+  },
+  {
+    version: "0.3.1",
+    date: "2026-08-07",
+    title: "Tidier insides",
+    summary:
+      "The code got a big clean-up so new features are easier to add — same Pochacco love on the outside.",
+    highlights: [
+      "Screens and dialogs split into components",
+      "Care logic organized into small modules",
+      "Styles sorted by sky, play UI, and modals",
+    ],
+  },
   {
     version: "0.3.0",
     date: "2026-08-04",

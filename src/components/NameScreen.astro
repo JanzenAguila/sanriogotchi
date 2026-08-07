@@ -1,0 +1,26 @@
+---
+/** First-run name gate. */
+---
+
+<section
+  id="name-screen"
+  class="screen screen--name"
+  aria-labelledby="name-heading"
+>
+  <p class="brand">Sanriogotchi</p>
+  <h1 id="name-heading" class="headline">What's your name?</h1>
+  <p class="lede">Pochacco is waiting to say hello.</p>
+  <form id="name-form" class="name-form" autocomplete="off">
+    <label class="sr-only" for="player-name">Your name</label>
+    <input
+      id="player-name"
+      name="name"
+      type="text"
+      maxlength="24"
+      required
+      placeholder="Type your name"
+      class="name-input"
+    />
+    <button type="submit" class="name-submit">Meet Pochacco</button>
+  </form>
+</section>

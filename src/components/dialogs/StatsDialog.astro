@@ -1,0 +1,51 @@
+---
+/** Pet meters, sound toggle, reset. */
+---
+
+<dialog id="stats-dialog" class="modal">
+  <div class="modal__card">
+    <header class="modal__header">
+      <h2 class="modal__title">Pochacco's vibes</h2>
+      <button
+        type="button"
+        class="modal__close"
+        id="stats-close"
+        aria-label="Close">✕</button
+      >
+    </header>
+    <div class="modal__body">
+      <p class="stat-meta">
+        Friend of <strong id="stat-name">—</strong> · Age
+        <strong id="stat-age">0</strong> days
+      </p>
+      <div class="meter">
+        <div class="meter__row">
+          <span>Hunger</span>
+          <span id="stat-hunger-val">80</span>
+        </div>
+        <div class="meter__track" aria-hidden="true">
+          <div id="stat-hunger-bar" class="meter__fill meter__fill--hunger"></div>
+        </div>
+      </div>
+      <div class="meter">
+        <div class="meter__row">
+          <span>Happiness</span>
+          <span id="stat-happiness-val">80</span>
+        </div>
+        <div class="meter__track" aria-hidden="true">
+          <div
+            id="stat-happiness-bar"
+            class="meter__fill meter__fill--happy"
+          ></div>
+        </div>
+      </div>
+      <p class="stat-lights">
+        Lights: <strong id="stat-lights">On</strong>
+      </p>
+      <button type="button" id="btn-sound" class="ghost-btn ghost-btn--toggle">
+        Sound: <strong id="stat-sound">On</strong>
+      </button>
+      <button type="button" id="btn-reset" class="ghost-btn">New friend</button>
+    </div>
+  </div>
+</dialog>

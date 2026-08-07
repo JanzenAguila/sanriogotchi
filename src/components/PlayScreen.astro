@@ -1,0 +1,87 @@
+---
+/** Main care scene: Pochacco, speech, actions, bedtime nudge. */
+---
+
+<section
+  id="play-screen"
+  class="screen screen--play"
+  hidden
+  aria-label="Pochacco scene"
+>
+  <p class="brand brand--play">Sanriogotchi</p>
+
+  <div class="play-layout">
+    <div class="stage">
+      <div id="reactions" class="reactions" aria-hidden="true"></div>
+      <div id="speech" class="speech" hidden role="status" aria-live="polite">
+        <p id="speech-text" class="speech__text"></p>
+      </div>
+
+      <button
+        type="button"
+        id="pochacco"
+        class="pochacco"
+        aria-label="Tap Pochacco for a greeting"
+      >
+        <img
+          id="pochacco-img"
+          src="/pochacco.png"
+          alt="Pochacco"
+          class="pochacco__img"
+          draggable="false"
+        />
+      </button>
+
+      <button
+        type="button"
+        id="poop-btn"
+        class="poop-btn"
+        hidden
+        aria-label="Clean up a little puddle"
+      >
+        <span aria-hidden="true">💩</span>
+      </button>
+    </div>
+
+    <div
+      id="bedtime-toast"
+      class="bedtime-toast"
+      hidden
+      role="status"
+      aria-live="polite"
+    >
+      <p class="bedtime-toast__text">Getting late… Lights off?</p>
+      <div class="bedtime-toast__actions">
+        <button
+          type="button"
+          id="bedtime-yes"
+          class="bedtime-toast__btn bedtime-toast__btn--yes"
+        >
+          Lights off
+        </button>
+        <button type="button" id="bedtime-snooze" class="bedtime-toast__btn">
+          Not yet
+        </button>
+      </div>
+    </div>
+
+    <div class="actions" role="toolbar" aria-label="Care actions">
+      <button type="button" id="btn-feed" class="action">
+        <span class="action__emoji" aria-hidden="true">🍎</span>
+        <span class="action__label">Feed</span>
+      </button>
+      <button type="button" id="btn-lights" class="action">
+        <span class="action__emoji" aria-hidden="true" id="lights-emoji">💡</span>
+        <span class="action__label" id="lights-label">Lights off</span>
+      </button>
+      <button type="button" id="btn-game" class="action">
+        <span class="action__emoji" aria-hidden="true">🎲</span>
+        <span class="action__label">Game</span>
+      </button>
+      <button type="button" id="btn-stats" class="action">
+        <span class="action__emoji" aria-hidden="true">📊</span>
+        <span class="action__label">Stats</span>
+      </button>
+    </div>
+  </div>
+</section>
