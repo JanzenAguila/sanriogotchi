@@ -1,0 +1,12 @@
+---
+description: Treat the sanriogotchi repo as the working folder for all work
+alwaysApply: true
+---
+
+# Working folder
+
+Always treat this repository (`sanriogotchi`) as the working directory.
+
+- Run commands, create files, and resolve relative paths from the repo root unless the user explicitly points elsewhere.
+- Prefer project-local paths (e.g. `.cursor/skills/`, `src/`, `public/`) over personal or unrelated directories.
+- Do not scaffold or install into sibling folders outside this repo.
