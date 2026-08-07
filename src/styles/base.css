@@ -1,0 +1,95 @@
+/* Base tokens, reset, document */
+
+:root {
+  --sky-top: #7ec8f8;
+  --sky-mid: #b8e4ff;
+  --sky-bottom: #ffe8f0;
+  --sky-floor: #ffd6e4;
+  --sun-glow: #fff6c8;
+  --hill-back: #8fd4a8;
+  --hill-front: #6fbf8a;
+  --cloud: rgba(255, 255, 255, 0.92);
+  --ink: #2a2430;
+  --ink-soft: #5a4f63;
+  --accent: #e8455a;
+  --accent-deep: #c73348;
+  --bubble: #fffafc;
+  --shadow: rgba(42, 36, 48, 0.18);
+  --panel: rgba(255, 250, 252, 0.92);
+  --font-display: "Fredoka", system-ui, sans-serif;
+  --font-body: "Nunito", system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overscroll-behavior: none;
+}
+
+body {
+  min-height: 100dvh;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--font-body);
+  background: var(--sky-mid);
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.name-input {
+  width: 100%;
+  padding: 0.95rem 1.1rem;
+  border: 3px solid rgba(42, 36, 48, 0.12);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(8px);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+}
+
+.name-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px rgba(232, 69, 90, 0.18);
+}
+
+.modal__body {
+  padding: 0.5rem 1rem 1.15rem;
+  text-align: left;
+  max-height: min(60vh, 28rem);
+  overflow: auto;
+}
+
+.game-body {
+  text-align: center;
+}

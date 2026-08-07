@@ -1,0 +1,248 @@
+/* Sky backdrop, clouds, hills, sleep veil */
+
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 70% 15%, var(--sun-glow) 0%, transparent 55%),
+    linear-gradient(
+      180deg,
+      var(--sky-top) 0%,
+      var(--sky-mid) 42%,
+      var(--sky-bottom) 78%,
+      var(--sky-floor) 100%
+    );
+  transition:
+    filter 400ms ease,
+    background 700ms ease;
+}
+
+body.sky--day {
+  --sky-top: #7ec8f8;
+  --sky-mid: #b8e4ff;
+  --sky-bottom: #ffe8f0;
+  --sky-floor: #ffd6e4;
+  --sun-glow: #fff6c8;
+  --hill-back: #8fd4a8;
+  --hill-front: #6fbf8a;
+}
+
+body.sky--noon {
+  --sky-top: #4eb3f0;
+  --sky-mid: #87d4ff;
+  --sky-bottom: #ffe3a8;
+  --sky-floor: #ffc978;
+  --sun-glow: #ffe566;
+  --hill-back: #7bc992;
+  --hill-front: #5aad78;
+}
+
+body.sky--night {
+  --sky-top: #1d2a5c;
+  --sky-mid: #3a4f8f;
+  --sky-bottom: #6b4f8a;
+  --sky-floor: #2a2448;
+  --sun-glow: rgba(200, 210, 255, 0.35);
+  --hill-back: #3d6b55;
+  --hill-front: #2f5744;
+  --cloud: rgba(220, 230, 255, 0.35);
+}
+
+body.sky--night .sky__dots {
+  opacity: 0.55;
+}
+
+body.sky--night .brand--play {
+  color: #ff8fa3;
+  text-shadow: 0 2px 0 rgba(20, 16, 40, 0.35);
+}
+
+.night-veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(18, 24, 48, 0);
+  pointer-events: none;
+  transition: background 400ms ease;
+}
+
+body.is-asleep .sky {
+  filter: saturate(0.7) brightness(0.55);
+}
+
+body.is-asleep .night-veil {
+  background: rgba(18, 24, 48, 0.45);
+}
+
+.sky__glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(40px);
+  opacity: 0.55;
+  animation: drift 14s ease-in-out infinite alternate;
+}
+
+.sky__glow--a {
+  width: min(48vw, 380px);
+  height: min(48vw, 380px);
+  top: 8%;
+  left: 8%;
+  background: #fff1a8;
+}
+
+.sky__glow--b {
+  width: min(42vw, 320px);
+  height: min(42vw, 320px);
+  top: 28%;
+  right: 6%;
+  background: #ffb7d5;
+  animation-delay: -4s;
+}
+
+.sky__dots {
+  position: absolute;
+  inset: 0;
+  opacity: 0.35;
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    rgba(255, 255, 255, 0.9) 1px,
+    transparent 0
+  );
+  background-size: 28px 28px;
+  mask-image: linear-gradient(180deg, black 0%, transparent 70%);
+}
+
+.cloud {
+  position: absolute;
+  background: var(--cloud);
+  border-radius: 999px;
+  filter: drop-shadow(0 8px 16px rgba(80, 140, 200, 0.18));
+  animation: float-cloud 22s linear infinite;
+}
+
+.cloud::before,
+.cloud::after {
+  content: "";
+  position: absolute;
+  background: inherit;
+  border-radius: 50%;
+}
+
+.cloud--1 {
+  width: 140px;
+  height: 44px;
+  top: 14%;
+  left: -10%;
+  animation-duration: 38s;
+}
+
+.cloud--1::before {
+  width: 56px;
+  height: 56px;
+  top: -28px;
+  left: 24px;
+}
+
+.cloud--1::after {
+  width: 72px;
+  height: 72px;
+  top: -36px;
+  left: 58px;
+}
+
+.cloud--2 {
+  width: 180px;
+  height: 50px;
+  top: 24%;
+  left: -20%;
+  animation-duration: 48s;
+  animation-delay: -12s;
+  opacity: 0.85;
+}
+
+.cloud--2::before {
+  width: 70px;
+  height: 70px;
+  top: -34px;
+  left: 30px;
+}
+
+.cloud--2::after {
+  width: 90px;
+  height: 90px;
+  top: -44px;
+  left: 78px;
+}
+
+.cloud--3 {
+  width: 110px;
+  height: 36px;
+  top: 10%;
+  left: -15%;
+  animation-duration: 32s;
+  animation-delay: -20s;
+  opacity: 0.75;
+}
+
+.cloud--3::before {
+  width: 44px;
+  height: 44px;
+  top: -22px;
+  left: 18px;
+}
+
+.cloud--3::after {
+  width: 58px;
+  height: 58px;
+  top: -28px;
+  left: 46px;
+}
+
+.cloud--4 {
+  width: 160px;
+  height: 46px;
+  top: 36%;
+  left: -18%;
+  animation-duration: 54s;
+  animation-delay: -8s;
+  opacity: 0.7;
+}
+
+.cloud--4::before {
+  width: 62px;
+  height: 62px;
+  top: -30px;
+  left: 28px;
+}
+
+.cloud--4::after {
+  width: 78px;
+  height: 78px;
+  top: -38px;
+  left: 70px;
+}
+
+.hill {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  border-radius: 50% 50% 0 0;
+}
+
+.hill--back {
+  bottom: -8%;
+  height: 28%;
+  background: var(--hill-back);
+  opacity: 0.85;
+}
+
+.hill--front {
+  bottom: -14%;
+  height: 26%;
+  background: var(--hill-front);
+}
+
+body.is-asleep .pochacco {
+  animation: sleep-bob 4.5s ease-in-out infinite;
+  filter: drop-shadow(0 10px 16px rgba(18, 24, 48, 0.35));
+}
