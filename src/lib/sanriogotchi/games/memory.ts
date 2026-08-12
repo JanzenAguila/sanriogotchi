@@ -1,6 +1,6 @@
 import { MEMORY_WIN_HAPPINESS } from "../constants";
 
-const FACES = ["🍓", "⭐", "🎾", "🍪"];
+const FACES = ["🍓", "⭐", "🎾"];
 
 export type MemoryUi = {
   status: HTMLElement;
@@ -24,8 +24,7 @@ export class MemoryGame {
     this.matches = 0;
     this.flipped = [];
     this.locked = false;
-    const pairFaces = FACES.slice(0, 3);
-    const deck = [...pairFaces, ...pairFaces].sort(() => Math.random() - 0.5);
+    const deck = [...FACES, ...FACES].sort(() => Math.random() - 0.5);
     this.cards = deck.map((face) => ({ face, matched: false }));
     this.ui.status.textContent = "Match the pairs!";
     this.ui.again.hidden = true;

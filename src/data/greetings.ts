@@ -87,6 +87,3 @@ export const foodGreetings: string[] = [
   "You fed me magic, {name}! Zoomies loading…",
   "Crunch approved. Heart full. You're the best, {name}!",
 ];
-
-/** @deprecated Prefer mood-specific arrays; kept as neutral alias. */
-export const greetings = neutralLines;

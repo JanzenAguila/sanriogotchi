@@ -4,7 +4,9 @@ import {
   HAPPINESS_DECAY_PER_MIN,
   HUNGER_DECAY_PER_MIN,
   MAX_OFFLINE_DECAY_MS,
+  POOP_HAPPINESS_PENALTY_PER_MIN,
   SAVE_KEY,
+  SLEEP_DECAY_FACTOR,
 } from "./constants";
 import type { DecayResult, SaveState } from "./types";
 import { clamp } from "./utils";
@@ -85,13 +87,15 @@ export function applyDecay(state: SaveState, now = Date.now()): DecayResult {
   const elapsedMin = appliedMs / 60000;
   const hungerBefore = state.hunger;
   const happinessBefore = state.happiness;
+  const sleepFactor = state.lightsOn ? 1 : SLEEP_DECAY_FACTOR;
+  const hungerRate = HUNGER_DECAY_PER_MIN * sleepFactor;
+  let happinessRate = HAPPINESS_DECAY_PER_MIN * sleepFactor;
+  if (state.hasPoop) {
+    happinessRate += POOP_HAPPINESS_PENALTY_PER_MIN * sleepFactor;
+  }
 
-  state.hunger = clamp(state.hunger - HUNGER_DECAY_PER_MIN * elapsedMin, 0, 100);
-  state.happiness = clamp(
-    state.happiness - HAPPINESS_DECAY_PER_MIN * elapsedMin,
-    0,
-    100,
-  );
+  state.hunger = clamp(state.hunger - hungerRate * elapsedMin, 0, 100);
+  state.happiness = clamp(state.happiness - happinessRate * elapsedMin, 0, 100);
   state.lastTickAt = now;
 
   if (!Number.isFinite(state.hunger)) state.hunger = hungerBefore;

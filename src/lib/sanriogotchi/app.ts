@@ -1,19 +1,37 @@
-import { changelog, LATEST_VERSION } from "../../data/changelog";
 import { foodGreetings } from "../../data/greetings";
 import { AudioController } from "./audio";
 import {
-  BEDTIME_SNOOZE_KEY,
-  CLEAN_HAPPINESS,
-  FEED_AMOUNT,
+  setBedtimeToastVisible,
+  shouldShowBedtimeNudge,
+  snoozeBedtimeToday,
+} from "./bedtime";
+import {
+  applyCleanPoop,
+  applyFeed,
+  poopAppearDelayMs,
+  renamePlayer,
+  shouldSchedulePoop,
+  toggleLights,
+} from "./care";
+import {
+  markChangelogSeen,
+  renderChangelog,
+  resolveChangelogSeen,
+  updateChangelogBadge,
+} from "./changelog-ui";
+import {
   FEED_COOLDOWN_MS,
-  NIGHT_END_HOUR,
-  NIGHT_START_HOUR,
   OFFLINE_SUMMARY_MS,
-  POOP_CHANCE_AFTER_FEED,
+  POOP_NAG_CHANCE,
   TICK_MS,
 } from "./constants";
+import { el } from "./dom";
+import { CatchGame } from "./games/catch";
 import { HighLowGame } from "./games/highlow";
+import { JumpGame } from "./games/jump";
 import { MemoryGame } from "./games/memory";
+import { RpsGame, type RpsChoice } from "./games/rps";
+import { SlotsGame } from "./games/slots";
 import { TimingGame } from "./games/timing";
 import { currentMood, LinePicker, linesForMood } from "./mood";
 import { burst } from "./reactions";
@@ -30,23 +48,28 @@ import {
   writeStandaloneChangelogSeen,
 } from "./storage";
 import type { DecayResult, GameId, SaveState } from "./types";
-import { clamp, formatElapsed, isNightHours, todayKey } from "./utils";
-
-function el<T extends HTMLElement>(id: string): T {
-  const node = document.getElementById(id);
-  if (!node) throw new Error(`Missing #${id}`);
-  return node as T;
-}
+import { clamp, formatElapsed } from "./utils";
 
 const GAME_TITLES: Record<GameId, string> = {
   highlow: "High or low?",
   memory: "Memory match",
   timing: "Sparkle tap",
+  jump: "Jumping",
+  rps: "Rock paper scissors",
+  catch: "Catching",
+  slots: "Slots",
 };
+
+const POOP_NAG_LINES = [
+  "Tiny puddle still waiting, {name}…",
+  "Could you tidy that up, {name}?",
+  "Puddle says hi, {name}. Tap it!",
+];
 
 export function bootstrap(): void {
   const nameScreen = el<HTMLElement>("name-screen");
   const playScreen = el<HTMLElement>("play-screen");
+  const gameScreen = el<HTMLElement>("game-screen");
   const nameForm = el<HTMLFormElement>("name-form");
   const nameInput = el<HTMLInputElement>("player-name");
   const pochacco = el<HTMLButtonElement>("pochacco");
@@ -63,7 +86,7 @@ export function bootstrap(): void {
   const changelogDialog = el<HTMLDialogElement>("changelog-dialog");
   const changelogList = el<HTMLElement>("changelog-list");
   const statsDialog = el<HTMLDialogElement>("stats-dialog");
-  const gameDialog = el<HTMLDialogElement>("game-dialog");
+  const playGameDialog = el<HTMLDialogElement>("play-game-dialog");
   const welcomeDialog = el<HTMLDialogElement>("welcome-dialog");
   const welcomeText = el<HTMLElement>("welcome-text");
   const welcomeOk = el<HTMLButtonElement>("welcome-ok");
@@ -76,18 +99,40 @@ export function bootstrap(): void {
   const lightsLabel = el<HTMLElement>("lights-label");
   const lightsEmoji = el<HTMLElement>("lights-emoji");
   const btnReset = el<HTMLButtonElement>("btn-reset");
+  const renameInput = el<HTMLInputElement>("rename-input");
+  const renameSave = el<HTMLButtonElement>("rename-save");
   const statsClose = el<HTMLButtonElement>("stats-close");
-  const gameClose = el<HTMLButtonElement>("game-close");
-  const gameAgain = el<HTMLButtonElement>("game-again");
-  const gameBack = el<HTMLButtonElement>("game-back");
-  const gameTitle = el<HTMLElement>("game-title");
+  const playGameClose = el<HTMLButtonElement>("play-game-close");
+  const playGameAgain = el<HTMLButtonElement>("play-game-again");
+  const playGameBack = el<HTMLButtonElement>("play-game-back");
+  const playGameTitle = el<HTMLElement>("play-game-title");
   const gamePicker = el<HTMLElement>("game-picker");
+  const gameMenuBack = el<HTMLButtonElement>("game-menu-back");
   const panelHighlow = el<HTMLElement>("panel-highlow");
   const panelMemory = el<HTMLElement>("panel-memory");
   const panelTiming = el<HTMLElement>("panel-timing");
+  const panelJump = el<HTMLElement>("panel-jump");
+  const panelRps = el<HTMLElement>("panel-rps");
+  const panelCatch = el<HTMLElement>("panel-catch");
+  const panelSlots = el<HTMLElement>("panel-slots");
   const guessLower = el<HTMLButtonElement>("guess-lower");
   const guessHigher = el<HTMLButtonElement>("guess-higher");
   const timingTap = el<HTMLButtonElement>("timing-tap");
+  const jumpBtn = el<HTMLButtonElement>("jump-btn");
+  const catchLeft = el<HTMLButtonElement>("catch-left");
+  const catchRight = el<HTMLButtonElement>("catch-right");
+  const slotsSpin = el<HTMLButtonElement>("slots-spin");
+  const rpsControls = el<HTMLElement>("rps-controls");
+
+  const gamePanels: Record<GameId, HTMLElement> = {
+    highlow: panelHighlow,
+    memory: panelMemory,
+    timing: panelTiming,
+    jump: panelJump,
+    rps: panelRps,
+    catch: panelCatch,
+    slots: panelSlots,
+  };
 
   let state: SaveState = createDefaultState("");
   let playing = false;
@@ -105,23 +150,61 @@ export function bootstrap(): void {
     round: el("game-round"),
     card: el("game-card"),
     controls: el("game-controls"),
-    again: gameAgain,
+    again: playGameAgain,
     lower: guessLower,
     higher: guessHigher,
   });
   const memory = new MemoryGame({
     status: el("memory-status"),
     board: el("memory-board"),
-    again: gameAgain,
+    again: playGameAgain,
   });
   const timing = new TimingGame({
     status: el("timing-status"),
-    track: el("timing-track"),
     marker: el("timing-marker"),
     zone: el("timing-zone"),
     tap: timingTap,
-    again: gameAgain,
+    again: playGameAgain,
   });
+  const jump = new JumpGame({
+    status: el("jump-status"),
+    score: el("jump-score"),
+    player: el("jump-player"),
+    obstacle: el("jump-obstacle"),
+    jump: jumpBtn,
+    again: playGameAgain,
+  });
+  const rps = new RpsGame({
+    status: el("rps-status"),
+    round: el("rps-round"),
+    you: el("rps-you"),
+    foe: el("rps-foe"),
+    controls: rpsControls,
+    again: playGameAgain,
+  });
+  const catchGame = new CatchGame({
+    status: el("catch-status"),
+    score: el("catch-score"),
+    item: el("catch-item"),
+    basket: el("catch-basket"),
+    left: catchLeft,
+    right: catchRight,
+    again: playGameAgain,
+  });
+  const slots = new SlotsGame({
+    status: el("slots-status"),
+    reels: [el("slots-reel-0"), el("slots-reel-1"), el("slots-reel-2")],
+    spin: slotsSpin,
+    again: playGameAgain,
+  });
+
+  function stopMinigames(): void {
+    timing.stop();
+    jump.stop();
+    rps.stop();
+    catchGame.stop();
+    slots.stop();
+  }
 
   function say(
     line: string,
@@ -160,74 +243,18 @@ export function bootstrap(): void {
     poopBtn.hidden = !state.hasPoop || !state.lightsOn;
   }
 
-  function updateChangelogBadge(): void {
-    changelogBadge.hidden = state.changelogSeenVersion === LATEST_VERSION;
-  }
-
-  function renderChangelog(): void {
-    changelogList.innerHTML = changelog
-      .map(
-        (entry) => `
-          <article class="change">
-            <div class="change__top">
-              <h3 class="change__title">${entry.title}</h3>
-              <span class="change__ver">v${entry.version}</span>
-            </div>
-            <p class="change__summary">${entry.summary}</p>
-            <ul class="change__list">
-              ${entry.highlights.map((item) => `<li>${item}</li>`).join("")}
-            </ul>
-          </article>
-        `,
-      )
-      .join("");
-  }
-
-  function markChangelogSeen(): void {
-    state.changelogSeenVersion = LATEST_VERSION;
-    if (state.playerName) saveState(state);
-    else {
-      const draft = loadState();
-      if (draft) {
-        draft.changelogSeenVersion = LATEST_VERSION;
-        saveState(draft);
-      } else {
-        writeStandaloneChangelogSeen(LATEST_VERSION);
-      }
-    }
-    updateChangelogBadge();
-  }
-
-  function bootstrapChangelogSeen(): void {
-    const saved = loadState();
-    state.changelogSeenVersion =
-      saved?.changelogSeenVersion || readStandaloneChangelogSeen();
-    updateChangelogBadge();
-  }
-
   function hideBedtimeToast(): void {
-    bedtimeToast.hidden = true;
+    setBedtimeToastVisible(bedtimeToast, false);
   }
 
   function snoozeBedtime(): void {
-    localStorage.setItem(BEDTIME_SNOOZE_KEY, todayKey());
+    snoozeBedtimeToday();
     hideBedtimeToast();
   }
 
   function checkBedtimeNudge(): void {
-    if (
-      !playing ||
-      !state.lightsOn ||
-      !isNightHours(new Date(), NIGHT_START_HOUR, NIGHT_END_HOUR)
-    ) {
-      hideBedtimeToast();
-      return;
-    }
-    if (localStorage.getItem(BEDTIME_SNOOZE_KEY) === todayKey()) {
-      hideBedtimeToast();
-      return;
-    }
-    bedtimeToast.hidden = false;
+    const show = shouldShowBedtimeNudge(playing, state.lightsOn);
+    setBedtimeToastVisible(bedtimeToast, show);
   }
 
   function showWelcomeSummary(result: DecayResult): void {
@@ -269,6 +296,9 @@ export function bootstrap(): void {
   function syncStatsUi(): void {
     el("stat-name").textContent = state.playerName;
     el("stat-age").textContent = String(ageDays(state));
+    if (document.activeElement !== renameInput) {
+      renameInput.value = state.playerName;
+    }
     const hunger = Math.round(state.hunger);
     const happiness = Math.round(state.happiness);
     el("stat-hunger-val").textContent = `${hunger}`;
@@ -279,6 +309,17 @@ export function bootstrap(): void {
     syncSoundUi();
   }
 
+  function maybeNagAboutPoop(): void {
+    if (!state.hasPoop || !state.lightsOn) return;
+    if (Math.random() > POOP_NAG_CHANCE) return;
+    const template =
+      POOP_NAG_LINES[Math.floor(Math.random() * POOP_NAG_LINES.length)];
+    say(template.replaceAll("{name}", state.playerName), {
+      bounce: false,
+      persistMs: 3200,
+    });
+  }
+
   function tickWorld(): void {
     if (!playing) return;
     applyDecay(state);
@@ -287,6 +328,7 @@ export function bootstrap(): void {
     syncSkyPeriod();
     checkBedtimeNudge();
     syncPoopUi();
+    maybeNagAboutPoop();
     if (statsDialog.open) syncStatsUi();
   }
 
@@ -295,6 +337,7 @@ export function bootstrap(): void {
     const result = applyDecay(state);
     saveState(state);
     nameScreen.hidden = true;
+    gameScreen.hidden = true;
     playScreen.hidden = false;
     document.body.classList.add("is-playing");
     syncSkyPeriod();
@@ -312,12 +355,14 @@ export function bootstrap(): void {
     window.clearInterval(tickTimer);
     window.clearInterval(zzzTimer);
     window.clearTimeout(poopTimer);
-    timing.stop();
+    dismissPlayGame("name");
     sprites.clear();
     hideBedtimeToast();
     state = createDefaultState("");
-    bootstrapChangelogSeen();
+    resolveChangelogSeen(state);
+    updateChangelogBadge(changelogBadge, state.changelogSeenVersion);
     playScreen.hidden = true;
+    gameScreen.hidden = true;
     nameScreen.hidden = false;
     document.body.classList.remove(
       "is-playing",
@@ -332,9 +377,9 @@ export function bootstrap(): void {
 
   function openChangelog(): void {
     audio.play("ui");
-    renderChangelog();
+    renderChangelog(changelogList);
     changelogDialog.showModal();
-    markChangelogSeen();
+    markChangelogSeen(state, changelogBadge);
   }
 
   function openStats(): void {
@@ -345,38 +390,68 @@ export function bootstrap(): void {
     statsDialog.showModal();
   }
 
-  function showGamePicker(): void {
-    activeGame = null;
-    timing.stop();
-    gameTitle.textContent = "Pick a game";
-    gamePicker.hidden = false;
-    panelHighlow.hidden = true;
-    panelMemory.hidden = true;
-    panelTiming.hidden = true;
-    gameAgain.hidden = true;
-    gameBack.hidden = true;
-  }
-
   function openGameMenu(): void {
     if (!state.lightsOn) return;
     audio.play("ui");
-    showGamePicker();
-    gameDialog.showModal();
+    const playWasOpen = playGameDialog.open;
+    dismissPlayGame("list");
+    // If the play modal wasn't open, close didn't run — show the list ourselves.
+    if (!playWasOpen) {
+      playScreen.hidden = true;
+      gameScreen.hidden = false;
+    }
+  }
+
+  function leaveGameMenu(): void {
+    audio.play("ui");
+    dismissPlayGame("play");
+    // Play modal isn't open on this screen; go straight back to care.
+    gameScreen.hidden = true;
+    playScreen.hidden = false;
+  }
+
+  /** Where to land after the play modal closes. Escape defaults to the list. */
+  let playExitIntent: "list" | "play" | "name" = "list";
+
+  function resetPlayGamePanels(): void {
+    activeGame = null;
+    stopMinigames();
+    playGameAgain.hidden = true;
+    for (const panel of Object.values(gamePanels)) panel.hidden = true;
+  }
+
+  function dismissPlayGame(intent: "list" | "play" | "name" = "list"): void {
+    playExitIntent = intent;
+    resetPlayGamePanels();
+    if (playGameDialog.open) playGameDialog.close();
+  }
+
+  function returnToGameList(): void {
+    const playWasOpen = playGameDialog.open;
+    dismissPlayGame("list");
+    if (!playWasOpen) {
+      playScreen.hidden = true;
+      gameScreen.hidden = false;
+    }
   }
 
   function startSelectedGame(id: GameId): void {
     activeGame = id;
-    gamePicker.hidden = true;
-    panelHighlow.hidden = id !== "highlow";
-    panelMemory.hidden = id !== "memory";
-    panelTiming.hidden = id !== "timing";
-    gameBack.hidden = false;
-    gameAgain.hidden = true;
-    gameTitle.textContent = GAME_TITLES[id];
+    stopMinigames();
+    for (const [key, panel] of Object.entries(gamePanels)) {
+      panel.hidden = key !== id;
+    }
+    playGameAgain.hidden = true;
+    playGameTitle.textContent = GAME_TITLES[id];
+    playExitIntent = "list";
+    if (!playGameDialog.open) playGameDialog.showModal();
     if (id === "highlow") highLow.start();
-    if (id === "memory")
-      memory.start((gain) => rewardGame(true, gain));
+    if (id === "memory") memory.start((gain) => rewardGame(true, gain));
     if (id === "timing") timing.start();
+    if (id === "jump") jump.start((won, gain) => rewardGame(won, gain));
+    if (id === "rps") rps.start((won, gain) => rewardGame(won, gain));
+    if (id === "catch") catchGame.start((won, gain) => rewardGame(won, gain));
+    if (id === "slots") slots.start((won, gain) => rewardGame(won, gain));
   }
 
   function rewardGame(wins: boolean, happinessGain: number): void {
@@ -394,8 +469,7 @@ export function bootstrap(): void {
   }
 
   function schedulePoopMaybe(): void {
-    if (state.hasPoop || !state.lightsOn) return;
-    if (Math.random() > POOP_CHANCE_AFTER_FEED) return;
+    if (!shouldSchedulePoop(state)) return;
     window.clearTimeout(poopTimer);
     poopTimer = window.setTimeout(() => {
       if (!playing || !state.lightsOn || state.hasPoop) return;
@@ -403,13 +477,11 @@ export function bootstrap(): void {
       saveState(state);
       syncPoopUi();
       say(`Oops… tiny puddle, ${state.playerName}. Tap to tidy!`);
-    }, 6000 + Math.random() * 10000);
+    }, poopAppearDelayMs());
   }
 
   function onCleanPoop(): void {
-    if (!state.hasPoop) return;
-    state.hasPoop = false;
-    state.happiness = clamp(state.happiness + CLEAN_HAPPINESS, 0, 100);
+    if (!applyCleanPoop(state)) return;
     saveState(state);
     syncPoopUi();
     burst(reactions, "sparkle");
@@ -426,8 +498,8 @@ export function bootstrap(): void {
       return;
     }
     applyDecay(state, now);
-    state.hunger = clamp(state.hunger + FEED_AMOUNT, 0, 100);
-    state.lastFeedAt = now;
+    const result = applyFeed(state, now);
+    if (!result.ok) return;
     saveState(state);
     sprites.flashHappy(state);
     burst(reactions, "crumbs");
@@ -441,7 +513,7 @@ export function bootstrap(): void {
 
   function onToggleLights(): void {
     applyDecay(state);
-    state.lightsOn = !state.lightsOn;
+    toggleLights(state);
     saveState(state);
     audio.play("lights");
     syncLightsUi();
@@ -465,13 +537,36 @@ export function bootstrap(): void {
     );
   }
 
+  function onSaveRename(): void {
+    const next = renameInput.value.trim();
+    if (!next) {
+      renameInput.value = state.playerName;
+      renameInput.focus();
+      return;
+    }
+    if (next === state.playerName) {
+      renameInput.value = state.playerName;
+      return;
+    }
+    if (!renamePlayer(state, next)) {
+      renameInput.focus();
+      return;
+    }
+    saveState(state);
+    syncStatsUi();
+    audio.play("ui");
+    say(`Got it — hello, ${state.playerName}!`);
+  }
+
   document.addEventListener("pointerdown", () => audio.unlock(), {
     once: true,
     passive: true,
   });
 
   changelogBtn.addEventListener("click", openChangelog);
-  changelogDialog.addEventListener("close", () => markChangelogSeen());
+  changelogDialog.addEventListener("close", () =>
+    markChangelogSeen(state, changelogBadge),
+  );
 
   nameForm.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -498,10 +593,17 @@ export function bootstrap(): void {
     audio.toggle();
     syncSoundUi();
   });
+  renameSave.addEventListener("click", onSaveRename);
+  renameInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      onSaveRename();
+    }
+  });
   statsClose.addEventListener("click", () => statsDialog.close());
-  gameClose.addEventListener("click", () => {
-    timing.stop();
-    gameDialog.close();
+  playGameClose.addEventListener("click", () => {
+    audio.play("ui");
+    returnToGameList();
   });
   welcomeOk.addEventListener("click", () => welcomeDialog.close());
   welcomeClose.addEventListener("click", () => welcomeDialog.close());
@@ -516,12 +618,14 @@ export function bootstrap(): void {
     });
   });
 
-  gameBack.addEventListener("click", () => {
+  gameMenuBack.addEventListener("click", leaveGameMenu);
+
+  playGameBack.addEventListener("click", () => {
     audio.play("ui");
-    showGamePicker();
+    returnToGameList();
   });
 
-  gameAgain.addEventListener("click", () => {
+  playGameAgain.addEventListener("click", () => {
     if (!activeGame) return;
     audio.play("ui");
     startSelectedGame(activeGame);
@@ -539,6 +643,32 @@ export function bootstrap(): void {
   timingTap.addEventListener("click", () => {
     audio.play("tap");
     timing.tap((won, gain) => rewardGame(won, gain));
+  });
+
+  jumpBtn.addEventListener("click", () => {
+    audio.play("tap");
+    jump.jump();
+  });
+
+  rpsControls.querySelectorAll<HTMLButtonElement>("[data-rps]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      audio.play("tap");
+      rps.play(btn.dataset.rps as RpsChoice);
+    });
+  });
+
+  catchLeft.addEventListener("click", () => {
+    audio.play("tap");
+    catchGame.move(-1);
+  });
+  catchRight.addEventListener("click", () => {
+    audio.play("tap");
+    catchGame.move(1);
+  });
+
+  slotsSpin.addEventListener("click", () => {
+    audio.play("ui");
+    slots.spin();
   });
 
   bedtimeYes.addEventListener("click", () => {
@@ -566,11 +696,24 @@ export function bootstrap(): void {
   statsDialog.addEventListener("click", (event) => {
     if (event.target === statsDialog) statsDialog.close();
   });
-  gameDialog.addEventListener("click", (event) => {
-    if (event.target === gameDialog) {
-      timing.stop();
-      gameDialog.close();
+  playGameDialog.addEventListener("click", (event) => {
+    if (event.target === playGameDialog) {
+      returnToGameList();
     }
+  });
+  // Escape closes natively; land on the game list via the close handler.
+  playGameDialog.addEventListener("close", () => {
+    const intent = playExitIntent;
+    playExitIntent = "list";
+    resetPlayGamePanels();
+    if (intent === "list") {
+      playScreen.hidden = true;
+      gameScreen.hidden = false;
+    } else if (intent === "play") {
+      gameScreen.hidden = true;
+      playScreen.hidden = false;
+    }
+    // "name" — exitToName already swapped screens
   });
 
   document.addEventListener("visibilitychange", () => {
@@ -583,7 +726,6 @@ export function bootstrap(): void {
       syncPoopUi();
       showWelcomeSummary(result);
     } else if (document.visibilityState === "hidden" && playing) {
-      // Persist exact leave time so offline catch-up is accurate
       state.lastTickAt = Date.now();
       saveState(state);
     }
@@ -595,8 +737,9 @@ export function bootstrap(): void {
     saveState(state);
   });
 
-  renderChangelog();
-  bootstrapChangelogSeen();
+  renderChangelog(changelogList);
+  resolveChangelogSeen(state);
+  updateChangelogBadge(changelogBadge, state.changelogSeenVersion);
   syncSoundUi();
   syncSkyPeriod();
   const existing = loadState();
