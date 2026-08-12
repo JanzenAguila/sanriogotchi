@@ -7,9 +7,35 @@ export type ChangelogEntry = {
 };
 
 /** Newest first. Bump `LATEST_VERSION` when you add an entry. */
-export const LATEST_VERSION = "0.4.0";
+export const LATEST_VERSION = "0.5.0";
 
 export const changelog: ChangelogEntry[] = [
+  {
+    version: "0.5.0",
+    date: "2026-08-12",
+    title: "More classic play",
+    summary:
+      "Four new Tamagotchi-style minigames join the roster — jump, catch, duel, and spin.",
+    highlights: [
+      "Jumping — clear rocks with a well-timed hop",
+      "Rock paper scissors — best of three vs Pochacco",
+      "Catching — scoop falling snacks before they drop",
+      "Slots — tiny lucky spins for a happiness treat",
+    ],
+  },
+  {
+    version: "0.4.1",
+    date: "2026-08-12",
+    title: "Sparkle fix & softer care",
+    summary:
+      "Sparkle Tap works again, you can rename without starting over, sleep slows the meters, and puddles tug a little on happiness.",
+    highlights: [
+      "Sparkle Tap marker moves again (timing bug fixed)",
+      "Rename yourself from Stats without wiping meters",
+      "Lights off slows hunger and happiness decay (doesn't freeze them)",
+      "Leaving a puddle gently drains happiness — tidying feels nicer too",
+    ],
+  },
   {
     version: "0.4.0",
     date: "2026-08-07",

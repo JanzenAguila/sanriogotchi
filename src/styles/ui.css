@@ -99,6 +99,43 @@
   display: none;
 }
 
+.screen--games {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  display: grid;
+  place-items: start center;
+  padding: 1rem;
+  padding-top: max(4rem, calc(env(safe-area-inset-top) + 3.25rem));
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: manipulation;
+}
+
+.screen--games[hidden] {
+  display: none;
+}
+
+.games-screen {
+  width: min(100%, 22rem);
+  padding-bottom: 1.5rem;
+}
+
+.games-screen__header {
+  margin-bottom: 0.35rem;
+}
+
+.games-screen__lede {
+  margin-bottom: 1.15rem;
+}
+
+.games-screen__back {
+  margin-top: 1rem;
+}
+
 .play-layout {
   display: grid;
   gap: 1.25rem;

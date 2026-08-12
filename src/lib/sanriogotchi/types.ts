@@ -18,7 +18,14 @@ export type SoundKind = "feed" | "win" | "lights" | "tap" | "ui";
 
 export type SkyPeriod = "day" | "noon" | "night";
 
-export type GameId = "highlow" | "memory" | "timing";
+export type GameId =
+  | "highlow"
+  | "memory"
+  | "timing"
+  | "jump"
+  | "rps"
+  | "catch"
+  | "slots";
 
 export type DecayResult = {
   elapsedMs: number;

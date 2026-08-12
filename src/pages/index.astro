@@ -4,9 +4,10 @@ import SkyBackdrop from "../components/SkyBackdrop.astro";
 import ChangelogButton from "../components/ChangelogButton.astro";
 import NameScreen from "../components/NameScreen.astro";
 import PlayScreen from "../components/PlayScreen.astro";
+import GameScreen from "../components/GameScreen.astro";
 import ChangelogDialog from "../components/dialogs/ChangelogDialog.astro";
 import StatsDialog from "../components/dialogs/StatsDialog.astro";
-import GameDialog from "../components/dialogs/GameDialog.astro";
+import PlayGameDialog from "../components/dialogs/PlayGameDialog.astro";
 import WelcomeDialog from "../components/dialogs/WelcomeDialog.astro";
 ---
 
@@ -17,11 +18,12 @@ import WelcomeDialog from "../components/dialogs/WelcomeDialog.astro";
   <main class="app">
     <NameScreen />
     <PlayScreen />
+    <GameScreen />
   </main>
 
   <ChangelogDialog />
   <StatsDialog />
-  <GameDialog />
+  <PlayGameDialog />
   <WelcomeDialog />
 </BaseLayout>
 

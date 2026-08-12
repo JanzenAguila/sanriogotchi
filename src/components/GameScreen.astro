@@ -1,0 +1,51 @@
+---
+/** Full-screen minigame picker (not a modal). */
+---
+
+<section
+  id="game-screen"
+  class="screen screen--games"
+  hidden
+  aria-labelledby="game-screen-heading"
+>
+  <p class="brand brand--play">Sanriogotchi</p>
+  <div class="games-screen">
+    <header class="games-screen__header">
+      <h1 id="game-screen-heading" class="headline">Pick a game</h1>
+      <p class="lede games-screen__lede">A little playtime with Pochacco.</p>
+    </header>
+    <div id="game-picker" class="game-picker">
+      <button type="button" class="game-pick" data-game="highlow">
+        <span class="game-pick__emoji" aria-hidden="true">🔢</span>
+        <span class="game-pick__label">High or low</span>
+      </button>
+      <button type="button" class="game-pick" data-game="memory">
+        <span class="game-pick__emoji" aria-hidden="true">🃏</span>
+        <span class="game-pick__label">Memory match</span>
+      </button>
+      <button type="button" class="game-pick" data-game="timing">
+        <span class="game-pick__emoji" aria-hidden="true">✨</span>
+        <span class="game-pick__label">Sparkle tap</span>
+      </button>
+      <button type="button" class="game-pick" data-game="jump">
+        <span class="game-pick__emoji" aria-hidden="true">🦘</span>
+        <span class="game-pick__label">Jumping</span>
+      </button>
+      <button type="button" class="game-pick" data-game="rps">
+        <span class="game-pick__emoji" aria-hidden="true">✊</span>
+        <span class="game-pick__label">Rock paper scissors</span>
+      </button>
+      <button type="button" class="game-pick" data-game="catch">
+        <span class="game-pick__emoji" aria-hidden="true">🧺</span>
+        <span class="game-pick__label">Catching</span>
+      </button>
+      <button type="button" class="game-pick" data-game="slots">
+        <span class="game-pick__emoji" aria-hidden="true">🎰</span>
+        <span class="game-pick__label">Slots</span>
+      </button>
+    </div>
+    <button type="button" id="game-menu-back" class="ghost-btn games-screen__back">
+      Back to Pochacco
+    </button>
+  </div>
+</section>

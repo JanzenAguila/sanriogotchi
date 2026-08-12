@@ -1,5 +1,5 @@
 ---
-/** Pet meters, sound toggle, reset. */
+/** Pet meters, sound toggle, rename, reset. */
 ---
 
 <dialog id="stats-dialog" class="modal">
@@ -18,6 +18,21 @@
         Friend of <strong id="stat-name">—</strong> · Age
         <strong id="stat-age">0</strong> days
       </p>
+      <div class="rename-form">
+        <label class="sr-only" for="rename-input">Your name</label>
+        <input
+          id="rename-input"
+          type="text"
+          maxlength="24"
+          required
+          class="rename-input"
+          placeholder="Your name"
+          autocomplete="nickname"
+        />
+        <button type="button" id="rename-save" class="ghost-btn ghost-btn--toggle">
+          Update name
+        </button>
+      </div>
       <div class="meter">
         <div class="meter__row">
           <span>Hunger</span>
