@@ -117,6 +117,7 @@ export function bootstrap(): void {
   const panelSlots = el<HTMLElement>("panel-slots");
   const guessLower = el<HTMLButtonElement>("guess-lower");
   const guessHigher = el<HTMLButtonElement>("guess-higher");
+  const memorySize = el<HTMLSelectElement>("memory-size");
   const timingTap = el<HTMLButtonElement>("timing-tap");
   const jumpBtn = el<HTMLButtonElement>("jump-btn");
   const catchLeft = el<HTMLButtonElement>("catch-left");
@@ -157,6 +158,7 @@ export function bootstrap(): void {
   const memory = new MemoryGame({
     status: el("memory-status"),
     board: el("memory-board"),
+    size: memorySize,
     again: playGameAgain,
   });
   const timing = new TimingGame({
@@ -199,6 +201,7 @@ export function bootstrap(): void {
   });
 
   function stopMinigames(): void {
+    memory.stop();
     timing.stop();
     jump.stop();
     rps.stop();

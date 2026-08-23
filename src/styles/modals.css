@@ -280,10 +280,32 @@
   display: none;
 }
 
+.memory-options {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  margin: 0.5rem 0 0.7rem;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.memory-select {
+  min-width: 5.6rem;
+  border: 2px solid rgba(42, 36, 48, 0.12);
+  border-radius: 999px;
+  padding: 0.45rem 0.7rem;
+  background: white;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
 .memory-board {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.55rem;
+  grid-template-columns: repeat(var(--memory-columns, 3), minmax(0, 1fr));
+  gap: var(--memory-gap, 0.55rem);
   margin: 0.75rem 0 0.25rem;
 }
 
@@ -292,7 +314,7 @@
   border: 0;
   border-radius: 0.9rem;
   background: white;
-  font-size: 1.45rem;
+  font-size: var(--memory-card-font, 1.45rem);
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 4px 0 rgba(42, 36, 48, 0.1);
@@ -301,6 +323,10 @@
 
 .memory-card--matched {
   background: #fff0f4;
+}
+
+.memory-card--bonus {
+  background: #e9f8ff;
 }
 
 .timing-track {
